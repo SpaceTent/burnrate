@@ -25,7 +25,7 @@ BurnRate does two jobs:
 ## Install
 
 ```bash
-git clone https://github.com/ack3rs/burnrate.git
+git clone https://github.com/SpaceTent/burnrate.git
 cd burnrate
 make dist            # builds dist/BurnRate.app (menu-bar app, no Dock icon)
 open dist/BurnRate.app
