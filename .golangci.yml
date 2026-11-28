@@ -1,0 +1,26 @@
+version: "2"
+
+linters:
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - misspell
+    - staticcheck
+    - unused
+  settings:
+    errcheck:
+      exclude-functions:
+        # Closing read-only files and response bodies; write paths check Close.
+        - (*os.File).Close
+        - (io.ReadCloser).Close
+        - (io.Closer).Close
+        - (*github.com/ack3rs/burnrate/internal/device.Device).Close
+        # Best-effort temp cleanup.
+        - os.Remove
+        - os.RemoveAll
+    staticcheck:
+      checks:
+        - all
+        - -ST1000 # package comments live in doc.go
+        - -ST1005 # error strings start with product names (Claude, Codex, Grok)

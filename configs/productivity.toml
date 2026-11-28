@@ -1,0 +1,141 @@
+# Productivity / knowledge-work deck — calendar, mail, notes, focus.
+# Run: burnrate apply -c configs/productivity.toml
+#      burnrate run -c configs/productivity.toml --sync-on-start --allow-shell
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 70
+clear_unconfigured = true
+
+[buttons]
+button-1 = "calendar"
+button-2 = "mail"
+button-3 = "notes"
+button-4 = "reminders"
+button-5 = "clock"
+button-6 = "slack"
+button-7 = "zoom"
+button-8 = "browser"
+button-9 = "finder"
+button-10 = "clipboard"
+button-11 = "focus"
+button-12 = "do_not_disturb"
+button-13 = "home"
+button-14 = "settings"
+button-15 = "lock"
+
+[calendar]
+label = "Cal"
+frames = ["configs/icons/calendar.png"]
+type = "open"
+path = "/System/Applications/Calendar.app"
+
+[mail]
+label = "Mail"
+frames = ["configs/icons/mail.png"]
+type = "open"
+path = "/System/Applications/Mail.app"
+
+[notes]
+label = "Notes"
+frames = ["configs/icons/notes.png"]
+type = "open"
+path = "/System/Applications/Notes.app"
+
+[reminders]
+label = "Tasks"
+frames = ["configs/icons/clipboard.png"]
+type = "open"
+path = "/System/Applications/Reminders.app"
+
+[clock]
+label = "Clock"
+frames = ["configs/icons/clock.png"]
+type = "open"
+path = "/System/Applications/Clock.app"
+
+[slack]
+label = "Slack"
+frames = ["configs/icons/slack.png"]
+type = "open"
+path = "/Applications/Slack.app"
+
+[zoom]
+label = "Zoom"
+frames = ["configs/icons/zoom.png"]
+type = "open"
+path = "/Applications/zoom.us.app"
+
+[browser]
+label = "Safari"
+frames = ["configs/icons/safari.png"]
+type = "open"
+path = "/Applications/Safari.app"
+
+[finder]
+label = "Files"
+frames = ["configs/icons/folder.png"]
+type = "shell"
+command = "open ~"
+
+[clipboard]
+label = "Paste"
+frames = ["configs/icons/clipboard.png"]
+type = "hotkey"
+keys = ["cmd", "v"]
+
+[focus]
+label = "Focus"
+frames = ["configs/icons/focus.png"]
+type = "hotkey"
+keys = ["option", "shift", "f"]
+
+[do_not_disturb]
+label = "DND"
+text = "DND"
+bg = "#6c5ce7"
+fg = "#ffffff"
+type = "applescript"
+script = "display notification \"Toggle Focus from Control Center\" with title \"S15\""
+
+[home]
+label = "Home"
+frames = ["configs/icons/home.png"]
+type = "shell"
+command = "open ~"
+
+[settings]
+label = "Sys"
+frames = ["configs/icons/settings.png"]
+type = "open"
+path = "/System/Applications/System Settings.app"
+
+[lock]
+label = "Lock"
+frames = ["configs/icons/lock.png"]
+type = "shell"
+command = "pmset displaysleepnow"
+
+[[strip]]
+id = 1
+label = "Mode"
+text = "WORK"
+bg = "#0984e3"
+fg = "#ffffff"
+
+[[strip]]
+id = 2
+label = "Focus"
+text = "ON"
+bg = "#6c5ce7"
+fg = "#dfe6e9"
+
+[[strip]]
+id = 3
+label = "Inbox"
+text = "…"
+bg = "#2d3436"
+fg = "#b2bec3"

@@ -1,0 +1,143 @@
+# macOS system utilities — screenshots, sleep, lock, volume, Finder.
+# Run: burnrate apply -c configs/macos-system.toml
+#      burnrate run -c configs/macos-system.toml --sync-on-start --allow-shell
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 60
+clear_unconfigured = true
+
+[buttons]
+button-1 = "finder"
+button-2 = "settings"
+button-3 = "terminal"
+button-4 = "activity"
+button-5 = "screenshot_area"
+button-6 = "screenshot_screen"
+button-7 = "screenshot_record"
+button-8 = "clipboard"
+button-9 = "trash_empty"
+button-10 = "vol_mute"
+button-11 = "vol_down"
+button-12 = "vol_up"
+button-13 = "sleep"
+button-14 = "lock"
+button-15 = "home"
+
+[finder]
+label = "Finder"
+frames = ["configs/icons/finder.png"]
+type = "open"
+path = "/System/Library/CoreServices/Finder.app"
+
+[settings]
+label = "Settings"
+frames = ["configs/icons/settings.png"]
+type = "open"
+path = "/System/Applications/System Settings.app"
+
+[terminal]
+label = "Term"
+frames = ["configs/icons/terminal.png"]
+type = "open"
+path = "/System/Applications/Utilities/Terminal.app"
+
+[activity]
+label = "CPU"
+frames = ["configs/icons/cpu.png"]
+type = "open"
+path = "/System/Applications/Utilities/Activity Monitor.app"
+
+[screenshot_area]
+label = "Area"
+frames = ["configs/icons/screenshot.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "4"]
+
+[screenshot_screen]
+label = "Screen"
+text = "SCR"
+bg = "#00cec9"
+fg = "#1a1a2e"
+type = "hotkey"
+keys = ["cmd", "shift", "3"]
+
+[screenshot_record]
+label = "Record"
+frames = ["configs/icons/record.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "5"]
+
+[clipboard]
+label = "Paste"
+frames = ["configs/icons/clipboard.png"]
+type = "hotkey"
+keys = ["cmd", "v"]
+
+[trash_empty]
+label = "Trash"
+frames = ["configs/icons/trash.png"]
+type = "applescript"
+script = "tell application \"Finder\" to empty trash"
+
+[vol_mute]
+label = "Mute"
+frames = ["configs/icons/mute.png"]
+type = "applescript"
+script = "set volume with output muted"
+
+[vol_down]
+label = "Vol-"
+frames = ["configs/icons/volume.png"]
+type = "applescript"
+script = "set volume output volume ((output volume of (get volume settings)) - 10)"
+
+[vol_up]
+label = "Vol+"
+text = "VOL+"
+bg = "#a29bfe"
+fg = "#ffffff"
+type = "applescript"
+script = "set volume output volume ((output volume of (get volume settings)) + 10)"
+
+[sleep]
+label = "Sleep"
+frames = ["configs/icons/sleep.png"]
+type = "shell"
+command = "pmset sleepnow"
+
+[lock]
+label = "Lock"
+frames = ["configs/icons/lock.png"]
+type = "shell"
+command = "pmset displaysleepnow"
+
+[home]
+label = "Home"
+frames = ["configs/icons/home.png"]
+type = "shell"
+command = "open ~"
+
+[[strip]]
+id = 1
+label = "OS"
+text = "macOS"
+bg = "#147efb"
+fg = "#ffffff"
+
+[[strip]]
+id = 2
+label = "Host"
+text = "OK"
+bg = "#2d3436"
+fg = "#00b894"
+
+[[strip]]
+id = 3
+label = "Power"
+text = "AC"
+bg = "#1a1a2e"
+fg = "#fdcb6e"

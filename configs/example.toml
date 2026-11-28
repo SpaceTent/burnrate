@@ -1,0 +1,188 @@
+# Example STREONOR S15 deck config.
+# Copy to deck.toml and adjust paths / actions.
+#
+# Layout: 15 keys (5×3, button-1 = top-left) + right mini display (3 strip zones).
+#
+# Structure:
+#   1. [buttons] maps physical slots → named sections
+#   2. Each [section] defines frames, label, and the action in one place
+
+[device]
+# STREONOR S15 (S15_2428) — OEM string "HOTSPOTEKUSB HID DEMO"
+# Leave zero to use built-in defaults (0x1500 / 0x3005).
+vid = 0x1500
+pid = 0x3005
+serial = ""
+
+[global]
+brightness = 80
+clear_unconfigured = true
+# Default ms between animation frames (per-button frame_ms overrides).
+# frame_ms = 200
+
+# ---------------------------------------------------------------------------
+# Physical layout → definition names
+# button-1 is top-left; left→right, top→bottom through button-15.
+# ---------------------------------------------------------------------------
+[buttons]
+button-1 = "mute"
+button-2 = "obs"
+button-3 = "notify"
+button-4 = "dashboard"
+button-5 = "api_health"
+button-6 = "key6"
+button-7 = "key7"
+button-8 = "key8"
+button-9 = "key9"
+button-10 = "key10"
+button-11 = "key11"
+button-12 = "key12"
+button-13 = "key13"
+button-14 = "key14"
+button-15 = "key15"
+
+# ---------------------------------------------------------------------------
+# Named button definitions (one section per button)
+# ---------------------------------------------------------------------------
+
+[mute]
+label = "Mute"
+# One or more image paths. Static keys use a single frame; later frames are
+# for host-side animation (frame 0 is what apply pushes today).
+frames = ["configs/icons/mute.png"]
+# frame_ms = 150
+type = "hotkey"
+keys = ["cmd", "shift", "m"]
+
+[obs]
+label = "OBS"
+frames = ["configs/icons/obs.png"]
+type = "open"
+path = "/Applications/OBS.app"
+
+[notify]
+label = "Notify"
+frames = ["configs/icons/terminal.png"]
+type = "shell"
+command = "osascript -e 'display notification \"Hello from burnrate\" with title \"S15\"'"
+
+[dashboard]
+label = "Dashboard"
+frames = ["configs/icons/web.png"]
+type = "url"
+url = "https://twitch.tv/dashboard"
+
+# Alert / monitoring tile: poll command must print R,G,B (e.g. 0,255,0).
+# On failure or bad output the key shows "E". Requires: burnrate run --allow-shell
+# Optional [name.press] still runs when you press the key.
+[api_health]
+label = "API"
+type = "alert"
+# Demo poll: green. Replace with curl/check that echoes "255,0,0" / "0,255,0".
+command = "echo 0,200,0"
+interval = 60
+# poll = "curl -sf http://127.0.0.1:8080/health >/dev/null && echo 0,255,0 || echo 255,0,0"
+[api_health.press]
+type = "url"
+url = "https://example.com/status"
+
+# Placeholders (text tiles when you have no PNG yet)
+[key6]
+label = "Key 6"
+text = "6"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key7]
+label = "Key 7"
+text = "7"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key8]
+label = "Key 8"
+text = "8"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key9]
+label = "Key 9"
+text = "9"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key10]
+label = "Key 10"
+text = "10"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key11]
+label = "Key 11"
+text = "11"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key12]
+label = "Key 12"
+text = "12"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key13]
+label = "Key 13"
+text = "13"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key14]
+label = "Key 14"
+text = "14"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key15]
+label = "Key 15"
+text = "15"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+# ---------------------------------------------------------------------------
+# Right mini display (not a key)
+# ---------------------------------------------------------------------------
+# Option A: one tall image, split into 3 zones top→bottom (80×80 each on wire).
+# [side]
+# image = "icons/side_panel.png"
+# label = "Branding"
+
+# Option B: per-zone images/text
+[[strip]]
+id = 1
+label = "Top"
+text = "S15"
+bg = "#0f3460"
+fg = "#eaeaea"
+
+[[strip]]
+id = 2
+label = "Mid"
+text = "OK"
+bg = "#16213e"
+fg = "#eaeaea"
+
+[[strip]]
+id = 3
+label = "Bot"
+text = ">>"
+bg = "#1a1a2e"
+fg = "#eaeaea"

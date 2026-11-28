@@ -1,0 +1,160 @@
+# Text-only deck — no PNG assets; each key is a generated text tile.
+# Great for prototyping layouts before commissioning icons.
+# Run: burnrate apply -c configs/text-tiles.toml
+#      burnrate run -c configs/text-tiles.toml --sync-on-start
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 70
+clear_unconfigured = true
+
+[buttons]
+button-1 = "a1"
+button-2 = "a2"
+button-3 = "a3"
+button-4 = "a4"
+button-5 = "a5"
+button-6 = "b1"
+button-7 = "b2"
+button-8 = "b3"
+button-9 = "b4"
+button-10 = "b5"
+button-11 = "c1"
+button-12 = "c2"
+button-13 = "c3"
+button-14 = "c4"
+button-15 = "c5"
+
+[a1]
+label = "Mute"
+text = "MUTE"
+bg = "#d63031"
+fg = "#ffffff"
+type = "hotkey"
+keys = ["cmd", "shift", "m"]
+
+[a2]
+label = "Cam"
+text = "CAM"
+bg = "#0984e3"
+fg = "#ffffff"
+type = "hotkey"
+keys = ["cmd", "shift", "v"]
+
+[a3]
+label = "Share"
+text = "SHARE"
+bg = "#00b894"
+fg = "#ffffff"
+type = "hotkey"
+keys = ["cmd", "shift", "s"]
+
+[a4]
+label = "Chat"
+text = "CHAT"
+bg = "#6c5ce7"
+fg = "#ffffff"
+type = "none"
+
+[a5]
+label = "Leave"
+text = "LEAVE"
+bg = "#2d3436"
+fg = "#eaeaea"
+type = "hotkey"
+keys = ["cmd", "w"]
+
+[b1]
+label = "F1"
+text = "F1"
+bg = "#1a1a2e"
+fg = "#74b9ff"
+type = "none"
+
+[b2]
+label = "F2"
+text = "F2"
+bg = "#1a1a2e"
+fg = "#55efc4"
+type = "none"
+
+[b3]
+label = "F3"
+text = "F3"
+bg = "#1a1a2e"
+fg = "#fdcb6e"
+type = "none"
+
+[b4]
+label = "F4"
+text = "F4"
+bg = "#1a1a2e"
+fg = "#fd79a8"
+type = "none"
+
+[b5]
+label = "F5"
+text = "F5"
+bg = "#1a1a2e"
+fg = "#a29bfe"
+type = "none"
+
+[c1]
+label = "Prev"
+text = "⏮"
+bg = "#16213e"
+fg = "#dfe6e9"
+type = "none"
+
+[c2]
+label = "Play"
+text = "▶"
+bg = "#00b894"
+fg = "#ffffff"
+type = "none"
+
+[c3]
+label = "Next"
+text = "⏭"
+bg = "#16213e"
+fg = "#dfe6e9"
+type = "none"
+
+[c4]
+label = "Vol"
+text = "VOL"
+bg = "#a29bfe"
+fg = "#1a1a2e"
+type = "none"
+
+[c5]
+label = "Lock"
+text = "LOCK"
+bg = "#fdcb6e"
+fg = "#2d3436"
+type = "shell"
+command = "pmset displaysleepnow"
+
+[[strip]]
+id = 1
+label = "Row"
+text = "TXT"
+bg = "#0f3460"
+fg = "#eaeaea"
+
+[[strip]]
+id = 2
+label = "Mode"
+text = "DEMO"
+bg = "#16213e"
+fg = "#00cec9"
+
+[[strip]]
+id = 3
+label = "Keys"
+text = "15"
+bg = "#1a1a2e"
+fg = "#eaeaea"

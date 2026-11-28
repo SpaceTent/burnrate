@@ -1,0 +1,146 @@
+# Software developer deck — IDE, terminal, git, docs, local services.
+# Run: burnrate apply -c configs/developer.toml
+#      burnrate run -c configs/developer.toml --sync-on-start --allow-shell
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 75
+clear_unconfigured = true
+alert_interval = 30
+
+[buttons]
+button-1 = "terminal"
+button-2 = "vscode"
+button-3 = "browser"
+button-4 = "github"
+button-5 = "docs"
+button-6 = "git_status"
+button-7 = "git_pull"
+button-8 = "docker"
+button-9 = "api_health"
+button-10 = "localhost"
+button-11 = "slack"
+button-12 = "mail"
+button-13 = "focus"
+button-14 = "screenshot"
+button-15 = "finder"
+
+[terminal]
+label = "Term"
+frames = ["configs/icons/terminal.png"]
+type = "open"
+path = "/System/Applications/Utilities/Terminal.app"
+
+[vscode]
+label = "Code"
+frames = ["configs/icons/code.png"]
+type = "open"
+path = "/Applications/Visual Studio Code.app"
+
+[browser]
+label = "Chrome"
+frames = ["configs/icons/chrome.png"]
+type = "open"
+path = "/Applications/Google Chrome.app"
+
+[github]
+label = "GitHub"
+frames = ["configs/icons/github.png"]
+type = "url"
+url = "https://github.com"
+
+[docs]
+label = "Docs"
+frames = ["configs/icons/web.png"]
+type = "url"
+url = "https://developer.apple.com/documentation/"
+
+[git_status]
+label = "Status"
+frames = ["configs/icons/git.png"]
+type = "shell"
+command = "cd ~/Projects && git status -sb | head -20 | osascript -e 'display notification (do shell script \"cat\") with title \"git status\"' 2>/dev/null; cd ~/Projects && git status -sb"
+cwd = "~"
+
+[git_pull]
+label = "Pull"
+frames = ["configs/icons/refresh.png"]
+type = "shell"
+command = "osascript -e 'display notification \"Run git pull in your project terminal\" with title \"Git\"'"
+
+[docker]
+label = "Docker"
+frames = ["configs/icons/docker.png"]
+type = "open"
+path = "/Applications/Docker.app"
+
+[api_health]
+label = "API"
+type = "alert"
+frames = ["configs/icons/api.png"]
+# Replace with a real health check; demo always green.
+command = "echo 0,200,0"
+interval = 30
+[api_health.press]
+type = "url"
+url = "http://127.0.0.1:8080/health"
+
+[localhost]
+label = "Local"
+frames = ["configs/icons/server.png"]
+type = "url"
+url = "http://127.0.0.1:3000"
+
+[slack]
+label = "Slack"
+frames = ["configs/icons/slack.png"]
+type = "open"
+path = "/Applications/Slack.app"
+
+[mail]
+label = "Mail"
+frames = ["configs/icons/mail.png"]
+type = "open"
+path = "/System/Applications/Mail.app"
+
+[focus]
+label = "Focus"
+frames = ["configs/icons/focus.png"]
+type = "hotkey"
+keys = ["cmd", "ctrl", "f"]
+
+[screenshot]
+label = "Shot"
+frames = ["configs/icons/screenshot.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "4"]
+
+[finder]
+label = "Finder"
+frames = ["configs/icons/finder.png"]
+type = "open"
+path = "/System/Library/CoreServices/Finder.app"
+
+[[strip]]
+id = 1
+label = "Branch"
+text = "DEV"
+bg = "#24292e"
+fg = "#3fb950"
+
+[[strip]]
+id = 2
+label = "Build"
+text = "OK"
+bg = "#0d1117"
+fg = "#58a6ff"
+
+[[strip]]
+id = 3
+label = "CI"
+text = "—"
+bg = "#161b22"
+fg = "#8b949e"

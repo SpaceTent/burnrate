@@ -1,0 +1,137 @@
+# Multi-frame / animation-ready config.
+# apply / run --sync-on-start currently push frame 0 only; frame_ms is accepted
+# for a future host-side player.
+# Run: burnrate validate -c configs/animation-demo.toml
+#      burnrate apply -c configs/animation-demo.toml
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 90
+clear_unconfigured = true
+frame_ms = 250
+
+[buttons]
+button-1 = "pulse"
+button-2 = "static_ok"
+button-3 = "static_warn"
+button-4 = "static_err"
+button-5 = "image_alias"
+button-6 = "text_mix"
+button-7 = "hotkey_demo"
+button-8 = "url_demo"
+button-9 = "shell_demo"
+button-10 = "none_tile"
+button-11 = "key11"
+button-12 = "key12"
+button-13 = "key13"
+button-14 = "key14"
+button-15 = "key15"
+
+[pulse]
+label = "Pulse"
+# Three frames — traffic-light animation when host player lands.
+frames = [
+  "configs/icons/anim_1.png",
+  "configs/icons/anim_2.png",
+  "configs/icons/anim_3.png",
+]
+frame_ms = 150
+type = "none"
+
+[static_ok]
+label = "OK"
+frames = ["configs/icons/health.png"]
+type = "none"
+
+[static_warn]
+label = "Warn"
+text = "!"
+bg = "#f1c40f"
+fg = "#2d3436"
+type = "none"
+
+[static_err]
+label = "Err"
+text = "E"
+bg = "#e74c3c"
+fg = "#ffffff"
+type = "none"
+
+# `image` is a single-frame convenience (same as frames = [path]).
+[image_alias]
+label = "Alias"
+image = "configs/icons/refresh.png"
+type = "shell"
+command = "osascript -e 'display notification \"image= alias works\" with title \"burnrate\"'"
+
+[text_mix]
+label = "Mix"
+text = "MIX"
+bg = "#6c5ce7"
+fg = "#ffffff"
+type = "none"
+
+[hotkey_demo]
+label = "Copy"
+frames = ["configs/icons/clipboard.png"]
+type = "hotkey"
+keys = ["cmd", "c"]
+
+[url_demo]
+label = "Docs"
+frames = ["configs/icons/web.png"]
+type = "url"
+url = "https://github.com"
+
+[shell_demo]
+label = "Hi"
+frames = ["configs/icons/notify.png"]
+type = "shell"
+command = "osascript -e 'display notification \"Hello from animation-demo\" with title \"S15\"'"
+
+[none_tile]
+label = "Idle"
+frames = ["configs/icons/home.png"]
+type = "none"
+
+[key11]
+label = "11"
+text = "11"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key12]
+label = "12"
+text = "12"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key13]
+label = "13"
+text = "13"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key14]
+label = "14"
+text = "14"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key15]
+label = "15"
+text = "15"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[side]
+image = "configs/icons/side_panel.png"
+label = "Anim demo"

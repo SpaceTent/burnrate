@@ -1,0 +1,147 @@
+# Media transport deck — Spotify / Music play-pause, skip, volume.
+# Run: burnrate apply -c configs/media.toml
+#      burnrate run -c configs/media.toml --sync-on-start --allow-shell
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 85
+clear_unconfigured = true
+
+[buttons]
+button-1 = "spotify"
+button-2 = "music"
+button-3 = "youtube"
+button-4 = "play"
+button-5 = "pause"
+button-6 = "prev"
+button-7 = "next"
+button-8 = "vol_down"
+button-9 = "vol_up"
+button-10 = "mute_sys"
+button-11 = "shuffle"
+button-12 = "repeat"
+button-13 = "podcast"
+button-14 = "radio"
+button-15 = "now_playing"
+
+[spotify]
+label = "Spotify"
+frames = ["configs/icons/spotify.png"]
+type = "open"
+path = "/Applications/Spotify.app"
+
+[music]
+label = "Music"
+frames = ["configs/icons/music.png"]
+type = "open"
+path = "/System/Applications/Music.app"
+
+[youtube]
+label = "YT"
+frames = ["configs/icons/youtube.png"]
+type = "url"
+url = "https://music.youtube.com"
+
+[play]
+label = "Play"
+frames = ["configs/icons/play.png"]
+type = "applescript"
+script = "tell application \"Spotify\" to play"
+
+[pause]
+label = "Pause"
+frames = ["configs/icons/pause.png"]
+type = "applescript"
+script = "tell application \"Spotify\" to pause"
+
+[prev]
+label = "Prev"
+frames = ["configs/icons/prev.png"]
+type = "applescript"
+script = "tell application \"Spotify\" to previous track"
+
+[next]
+label = "Next"
+frames = ["configs/icons/next.png"]
+type = "applescript"
+script = "tell application \"Spotify\" to next track"
+
+[vol_down]
+label = "Vol-"
+frames = ["configs/icons/volume.png"]
+type = "applescript"
+script = "set volume output volume ((output volume of (get volume settings)) - 10)"
+
+[vol_up]
+label = "Vol+"
+text = "VOL+"
+bg = "#a29bfe"
+fg = "#1a1a2e"
+type = "applescript"
+script = "set volume output volume ((output volume of (get volume settings)) + 10)"
+
+[mute_sys]
+label = "Mute"
+frames = ["configs/icons/mute.png"]
+type = "applescript"
+script = "set volume with output muted"
+
+[shuffle]
+label = "Shuffle"
+text = "SHUF"
+bg = "#1DB954"
+fg = "#ffffff"
+type = "applescript"
+script = "tell application \"Spotify\" to set shuffling to true"
+
+[repeat]
+label = "Repeat"
+text = "REP"
+bg = "#191414"
+fg = "#1DB954"
+type = "applescript"
+script = "tell application \"Spotify\" to set repeating to true"
+
+[podcast]
+label = "Pods"
+frames = ["configs/icons/music.png"]
+type = "url"
+url = "https://podcasts.apple.com"
+
+[radio]
+label = "Radio"
+text = "FM"
+bg = "#e84393"
+fg = "#ffffff"
+type = "url"
+url = "https://www.iheart.com/live/"
+
+[now_playing]
+label = "Now"
+frames = ["configs/icons/notify.png"]
+type = "shell"
+command = "osascript -e 'tell application \"Spotify\" to if player state is playing then display notification (artist of current track & \" — \" & name of current track) with title \"Now Playing\"'"
+
+[[strip]]
+id = 1
+label = "App"
+text = "SPTF"
+bg = "#1DB954"
+fg = "#ffffff"
+
+[[strip]]
+id = 2
+label = "State"
+text = "▶"
+bg = "#191414"
+fg = "#1DB954"
+
+[[strip]]
+id = 3
+label = "Vol"
+text = "80"
+bg = "#2d3436"
+fg = "#dfe6e9"

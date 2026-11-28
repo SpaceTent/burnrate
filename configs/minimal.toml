@@ -1,0 +1,35 @@
+# Minimal starter — three useful keys, rest left unconfigured (cleared on apply).
+# Copy and grow from here.
+# Run: burnrate apply -c configs/minimal.toml
+#      burnrate run -c configs/minimal.toml --sync-on-start
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 50
+clear_unconfigured = true
+
+[buttons]
+button-1 = "mute"
+button-2 = "browser"
+button-3 = "terminal"
+
+[mute]
+label = "Mute"
+frames = ["configs/icons/mute.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "m"]
+
+[browser]
+label = "Web"
+frames = ["configs/icons/browser.png"]
+type = "open"
+path = "/Applications/Safari.app"
+
+[terminal]
+label = "Term"
+frames = ["configs/icons/terminal.png"]
+type = "open"
+path = "/System/Applications/Utilities/Terminal.app"

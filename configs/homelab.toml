@@ -1,0 +1,156 @@
+# Homelab / ops monitoring deck — alert tiles + dashboards.
+# Alert polls need: burnrate run --allow-shell
+# Run: burnrate apply -c configs/homelab.toml
+#      burnrate run -c configs/homelab.toml --sync-on-start --allow-shell
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 80
+clear_unconfigured = true
+alert_interval = 60
+
+[buttons]
+button-1 = "gateway"
+button-2 = "nas"
+button-3 = "docker_host"
+button-4 = "k8s"
+button-5 = "dns"
+button-6 = "cpu_host"
+button-7 = "disk"
+button-8 = "wifi"
+button-9 = "battery_ups"
+button-10 = "api"
+button-11 = "grafana"
+button-12 = "portainer"
+button-13 = "ssh_jump"
+button-14 = "refresh_all"
+button-15 = "incident"
+
+[gateway]
+label = "GW"
+type = "alert"
+frames = ["configs/icons/server.png"]
+# Demo green. Real: ping -c1 192.168.1.1 && echo 0,255,0 || echo 255,0,0
+command = "ping -c1 -t2 127.0.0.1 >/dev/null && echo 0,200,0 || echo 255,0,0"
+interval = 30
+[gateway.press]
+type = "url"
+url = "http://192.168.1.1"
+
+[nas]
+label = "NAS"
+type = "alert"
+frames = ["configs/icons/folder.png"]
+command = "echo 0,180,80"
+interval = 120
+[nas.press]
+type = "url"
+url = "http://nas.local:5000"
+
+[docker_host]
+label = "Docker"
+type = "alert"
+frames = ["configs/icons/docker.png"]
+command = "docker info >/dev/null 2>&1 && echo 0,200,0 || echo 200,80,0"
+interval = 60
+[docker_host.press]
+type = "open"
+path = "/Applications/Docker.app"
+
+[k8s]
+label = "K8s"
+type = "alert"
+text = "K8s"
+bg = "#326ce5"
+fg = "#ffffff"
+command = "echo 50,120,255"
+interval = 90
+[k8s.press]
+type = "shell"
+command = "osascript -e 'display notification \"Check kubectl get nodes\" with title \"K8s\"'"
+
+[dns]
+label = "DNS"
+type = "alert"
+frames = ["configs/icons/wifi.png"]
+command = "dscacheutil -q host -a name example.com >/dev/null 2>&1 && echo 0,200,0 || echo 255,0,0"
+interval = 60
+
+[cpu_host]
+label = "CPU"
+type = "alert"
+frames = ["configs/icons/cpu.png"]
+# Demo steady amber; replace with load-based RGB.
+command = "echo 255,180,0"
+interval = 45
+[cpu_host.press]
+type = "open"
+path = "/System/Applications/Utilities/Activity Monitor.app"
+
+[disk]
+label = "Disk"
+type = "alert"
+frames = ["configs/icons/folder.png"]
+command = "echo 0,200,100"
+interval = 300
+
+[wifi]
+label = "Wi‑Fi"
+type = "alert"
+frames = ["configs/icons/wifi.png"]
+command = "ping -c1 -t2 1.1.1.1 >/dev/null && echo 0,200,0 || echo 255,60,0"
+interval = 30
+
+[battery_ups]
+label = "UPS"
+type = "alert"
+frames = ["configs/icons/battery.png"]
+command = "echo 0,220,80"
+interval = 120
+
+[api]
+label = "API"
+type = "alert"
+frames = ["configs/icons/api.png"]
+poll = "echo 0,200,0"
+interval = 20
+[api.press]
+type = "url"
+url = "https://status.example.com"
+
+[grafana]
+label = "Grafana"
+frames = ["configs/icons/dashboard.png"]
+type = "url"
+url = "http://127.0.0.1:3000"
+
+[portainer]
+label = "Portainer"
+frames = ["configs/icons/docker.png"]
+type = "url"
+url = "http://127.0.0.1:9000"
+
+[ssh_jump]
+label = "SSH"
+frames = ["configs/icons/terminal.png"]
+type = "shell"
+command = "osascript -e 'tell application \"Terminal\" to do script \"ssh jump.local\"'"
+
+[refresh_all]
+label = "Refresh"
+frames = ["configs/icons/refresh.png"]
+type = "shell"
+command = "osascript -e 'display notification \"Alert tiles re-poll on their intervals\" with title \"Homelab\"'"
+
+[incident]
+label = "Pager"
+frames = ["configs/icons/notify.png"]
+type = "url"
+url = "https://app.pagerduty.com"
+
+[side]
+image = "configs/icons/side_panel.png"
+label = "Homelab"

@@ -1,0 +1,160 @@
+# Shows nested [name.action] and [name.press] forms alongside flat fields.
+# Useful as a schema reference when generating configs programmatically.
+# Run: burnrate validate -c configs/nested-actions.toml
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 70
+clear_unconfigured = true
+alert_interval = 45
+
+[buttons]
+button-1 = "flat_hotkey"
+button-2 = "nested_open"
+button-3 = "nested_url"
+button-4 = "nested_shell"
+button-5 = "nested_applescript"
+button-6 = "alert_with_press"
+button-7 = "alert_poll_alias"
+button-8 = "none_flat"
+button-9 = "image_only"
+button-10 = "text_only"
+button-11 = "key11"
+button-12 = "key12"
+button-13 = "key13"
+button-14 = "key14"
+button-15 = "key15"
+
+# Preferred: flat action fields on the same table as frames/label.
+[flat_hotkey]
+label = "Flat HK"
+frames = ["configs/icons/mute.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "m"]
+
+# Nested [section.action] — merged over empty flat fields.
+[nested_open]
+label = "Nested Open"
+frames = ["configs/icons/obs.png"]
+[nested_open.action]
+type = "open"
+path = "/Applications/OBS.app"
+
+[nested_url]
+label = "Nested URL"
+frames = ["configs/icons/web.png"]
+[nested_url.action]
+type = "url"
+url = "https://example.com"
+
+[nested_shell]
+label = "Nested Shell"
+frames = ["configs/icons/terminal.png"]
+[nested_shell.action]
+type = "shell"
+command = "osascript -e 'display notification \"nested shell\" with title \"burnrate\"'"
+cwd = "~"
+
+[nested_applescript]
+label = "Nested AS"
+frames = ["configs/icons/notify.png"]
+[nested_applescript.action]
+type = "applescript"
+script = "display notification \"nested applescript\" with title \"S15\""
+
+# type=alert uses command/poll for RGB; optional press action on key down.
+[alert_with_press]
+label = "Alert+Press"
+type = "alert"
+frames = ["configs/icons/api.png"]
+command = "echo 0,200,0"
+interval = 30
+[alert_with_press.press]
+type = "url"
+url = "https://status.example.com"
+
+# poll= is an alias for the RGB command field.
+[alert_poll_alias]
+label = "Poll alias"
+type = "alert"
+text = "POLL"
+bg = "#1a1a2e"
+fg = "#00cec9"
+poll = "echo 50,150,255"
+interval = 60
+
+[none_flat]
+label = "None"
+frames = ["configs/icons/home.png"]
+type = "none"
+
+[image_only]
+label = "Image"
+image = "configs/icons/settings.png"
+type = "none"
+
+[text_only]
+label = "Text"
+text = "TXT"
+bg = "#0f3460"
+fg = "#eaeaea"
+type = "none"
+
+[key11]
+label = "11"
+text = "11"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key12]
+label = "12"
+text = "12"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key13]
+label = "13"
+text = "13"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key14]
+label = "14"
+text = "14"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[key15]
+label = "15"
+text = "15"
+bg = "#1a1a2e"
+fg = "#eaeaea"
+type = "none"
+
+[[strip]]
+id = 1
+label = "Schema"
+text = "NEST"
+bg = "#6c5ce7"
+fg = "#ffffff"
+
+[[strip]]
+id = 2
+label = "Forms"
+text = "OK"
+bg = "#16213e"
+fg = "#00cec9"
+
+[[strip]]
+id = 3
+label = "Ref"
+text = "CFG"
+bg = "#1a1a2e"
+fg = "#eaeaea"

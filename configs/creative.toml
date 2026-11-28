@@ -1,0 +1,149 @@
+# Creative / design deck — Figma, Adobe-ish tools, color & export helpers.
+# Run: burnrate apply -c configs/creative.toml
+#      burnrate run -c configs/creative.toml --sync-on-start --allow-shell
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 85
+clear_unconfigured = true
+
+[buttons]
+button-1 = "figma"
+button-2 = "photo"
+button-3 = "lightroom"
+button-4 = "browser"
+button-5 = "finder"
+button-6 = "export"
+button-7 = "screenshot"
+button-8 = "color_pick"
+button-9 = "undo"
+button-10 = "redo"
+button-11 = "zoom_in"
+button-12 = "zoom_out"
+button-13 = "clipboard"
+button-14 = "trash"
+button-15 = "inspire"
+
+[figma]
+label = "Figma"
+frames = ["configs/icons/figma.png"]
+type = "open"
+path = "/Applications/Figma.app"
+
+[photo]
+label = "Photos"
+frames = ["configs/icons/photo.png"]
+type = "open"
+path = "/System/Applications/Photos.app"
+
+[lightroom]
+label = "LR"
+frames = ["configs/icons/lightroom.png"]
+type = "open"
+path = "/Applications/Adobe Lightroom.app"
+
+[browser]
+label = "Web"
+frames = ["configs/icons/browser.png"]
+type = "url"
+url = "https://www.figma.com/files"
+
+[finder]
+label = "Assets"
+frames = ["configs/icons/folder.png"]
+type = "shell"
+command = "open ~/Pictures"
+
+[export]
+label = "Export"
+frames = ["configs/icons/share.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "e"]
+
+[screenshot]
+label = "Capture"
+frames = ["configs/icons/screenshot.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "4"]
+
+[color_pick]
+label = "Pick"
+text = "HEX"
+bg = "#e17055"
+fg = "#ffffff"
+type = "shell"
+command = "osascript -e 'display notification \"Use Digital Color Meter or a picker app\" with title \"Color\"'"
+
+[undo]
+label = "Undo"
+text = "↩"
+bg = "#2d3436"
+fg = "#dfe6e9"
+type = "hotkey"
+keys = ["cmd", "z"]
+
+[redo]
+label = "Redo"
+text = "↪"
+bg = "#2d3436"
+fg = "#74b9ff"
+type = "hotkey"
+keys = ["cmd", "shift", "z"]
+
+[zoom_in]
+label = "Z+"
+text = "Z+"
+bg = "#6c5ce7"
+fg = "#ffffff"
+type = "hotkey"
+keys = ["cmd", "="]
+
+[zoom_out]
+label = "Z-"
+text = "Z-"
+bg = "#6c5ce7"
+fg = "#dfe6e9"
+type = "hotkey"
+keys = ["cmd", "-"]
+
+[clipboard]
+label = "Paste"
+frames = ["configs/icons/clipboard.png"]
+type = "hotkey"
+keys = ["cmd", "v"]
+
+[trash]
+label = "Del"
+frames = ["configs/icons/trash.png"]
+type = "hotkey"
+keys = ["delete"]
+
+[inspire]
+label = "Inspire"
+frames = ["configs/icons/web.png"]
+type = "url"
+url = "https://dribbble.com"
+
+[[strip]]
+id = 1
+label = "Tool"
+text = "FIG"
+bg = "#1e1e1e"
+fg = "#a259ff"
+
+[[strip]]
+id = 2
+label = "Space"
+text = "RGB"
+bg = "#e17055"
+fg = "#ffffff"
+
+[[strip]]
+id = 3
+label = "Export"
+text = "PNG"
+bg = "#00b894"
+fg = "#ffffff"

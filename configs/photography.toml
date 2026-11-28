@@ -1,0 +1,155 @@
+# Photography / Lightroom-oriented workflow deck.
+# Run: burnrate apply -c configs/photography.toml
+#      burnrate run -c configs/photography.toml --sync-on-start --allow-shell
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 80
+clear_unconfigured = true
+
+[buttons]
+button-1 = "lightroom"
+button-2 = "photos"
+button-3 = "finder_raw"
+button-4 = "import"
+button-5 = "export"
+button-6 = "flag"
+button-7 = "reject"
+button-8 = "star"
+button-9 = "before_after"
+button-10 = "crop"
+button-11 = "undo"
+button-12 = "redo"
+button-13 = "screenshot"
+button-14 = "backup"
+button-15 = "inspire"
+
+[lightroom]
+label = "Lightroom"
+frames = ["configs/icons/lightroom.png"]
+type = "open"
+path = "/Applications/Adobe Lightroom.app"
+
+[photos]
+label = "Photos"
+frames = ["configs/icons/photo.png"]
+type = "open"
+path = "/System/Applications/Photos.app"
+
+[finder_raw]
+label = "RAW"
+frames = ["configs/icons/folder.png"]
+type = "shell"
+command = "open ~/Pictures"
+
+[import]
+label = "Import"
+frames = ["configs/icons/share.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "i"]
+
+[export]
+label = "Export"
+text = "EXP"
+bg = "#31a8ff"
+fg = "#ffffff"
+type = "hotkey"
+keys = ["cmd", "shift", "e"]
+
+[flag]
+label = "Flag"
+text = "⚑"
+bg = "#00b894"
+fg = "#ffffff"
+type = "hotkey"
+keys = ["p"]
+
+[reject]
+label = "Reject"
+text = "✗"
+bg = "#d63031"
+fg = "#ffffff"
+type = "hotkey"
+keys = ["x"]
+
+[star]
+label = "Star"
+text = "★"
+bg = "#fdcb6e"
+fg = "#2d3436"
+type = "hotkey"
+keys = ["1"]
+
+[before_after]
+label = "B/A"
+text = "B/A"
+bg = "#2d3436"
+fg = "#dfe6e9"
+type = "hotkey"
+keys = ["\\"]
+
+[crop]
+label = "Crop"
+text = "CROP"
+bg = "#636e72"
+fg = "#ffffff"
+type = "hotkey"
+keys = ["r"]
+
+[undo]
+label = "Undo"
+text = "↩"
+bg = "#1a1a2e"
+fg = "#74b9ff"
+type = "hotkey"
+keys = ["cmd", "z"]
+
+[redo]
+label = "Redo"
+text = "↪"
+bg = "#1a1a2e"
+fg = "#55efc4"
+type = "hotkey"
+keys = ["cmd", "shift", "z"]
+
+[screenshot]
+label = "Grab"
+frames = ["configs/icons/screenshot.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "4"]
+
+[backup]
+label = "Backup"
+frames = ["configs/icons/server.png"]
+type = "shell"
+command = "osascript -e 'display notification \"Kick off your photo backup script here\" with title \"Photos\"'"
+
+[inspire]
+label = "Inspire"
+frames = ["configs/icons/web.png"]
+type = "url"
+url = "https://www.500px.com"
+
+[[strip]]
+id = 1
+label = "App"
+text = "LR"
+bg = "#001e36"
+fg = "#31a8ff"
+
+[[strip]]
+id = 2
+label = "Catalog"
+text = "OK"
+bg = "#0f3460"
+fg = "#00cec9"
+
+[[strip]]
+id = 3
+label = "Export"
+text = "JPG"
+bg = "#1a1a2e"
+fg = "#eaeaea"

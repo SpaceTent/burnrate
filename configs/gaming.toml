@@ -1,0 +1,141 @@
+# Gaming deck — launchers, Discord, overlays, quick system keys.
+# Run: burnrate apply -c configs/gaming.toml
+#      burnrate run -c configs/gaming.toml --sync-on-start --allow-shell
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 100
+clear_unconfigured = true
+
+[buttons]
+button-1 = "steam"
+button-2 = "discord"
+button-3 = "game_mode"
+button-4 = "obs"
+button-5 = "record"
+button-6 = "mute_mic"
+button-7 = "mute_deafen"
+button-8 = "push_to_talk"
+button-9 = "overlay"
+button-10 = "screenshot"
+button-11 = "browser"
+button-12 = "twitch"
+button-13 = "youtube"
+button-14 = "vol_up"
+button-15 = "lock"
+
+[steam]
+label = "Steam"
+frames = ["configs/icons/steam.png"]
+type = "open"
+path = "/Applications/Steam.app"
+
+[discord]
+label = "Discord"
+frames = ["configs/icons/discord.png"]
+type = "open"
+path = "/Applications/Discord.app"
+
+[game_mode]
+label = "Game"
+frames = ["configs/icons/game.png"]
+type = "shell"
+command = "osascript -e 'display notification \"Enable Game Mode from Control Center\" with title \"macOS\"'"
+
+[obs]
+label = "OBS"
+frames = ["configs/icons/obs.png"]
+type = "open"
+path = "/Applications/OBS.app"
+
+[record]
+label = "Rec"
+frames = ["configs/icons/record.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "5"]
+
+[mute_mic]
+label = "Mute"
+frames = ["configs/icons/mute.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "m"]
+
+[mute_deafen]
+label = "Deafen"
+text = "DFN"
+bg = "#5865F2"
+fg = "#ffffff"
+type = "hotkey"
+keys = ["cmd", "shift", "d"]
+
+[push_to_talk]
+label = "PTT"
+frames = ["configs/icons/mic.png"]
+type = "hotkey"
+keys = ["grave"]
+
+[overlay]
+label = "HUD"
+frames = ["configs/icons/dashboard.png"]
+type = "hotkey"
+keys = ["shift", "tab"]
+
+[screenshot]
+label = "Shot"
+frames = ["configs/icons/screenshot.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "4"]
+
+[browser]
+label = "Web"
+frames = ["configs/icons/browser.png"]
+type = "open"
+path = "/Applications/Safari.app"
+
+[twitch]
+label = "Twitch"
+frames = ["configs/icons/twitch.png"]
+type = "url"
+url = "https://twitch.tv"
+
+[youtube]
+label = "YT"
+frames = ["configs/icons/youtube.png"]
+type = "url"
+url = "https://youtube.com"
+
+[vol_up]
+label = "Vol+"
+frames = ["configs/icons/volume.png"]
+type = "applescript"
+script = "set volume output volume ((output volume of (get volume settings)) + 5)"
+
+[lock]
+label = "Lock"
+frames = ["configs/icons/lock.png"]
+type = "shell"
+command = "pmset displaysleepnow"
+
+[[strip]]
+id = 1
+label = "Party"
+text = "VC"
+bg = "#5865F2"
+fg = "#ffffff"
+
+[[strip]]
+id = 2
+label = "Game"
+text = "GO"
+bg = "#1b2838"
+fg = "#66c0f4"
+
+[[strip]]
+id = 3
+label = "Rec"
+text = "—"
+bg = "#2d3436"
+fg = "#e74c3c"

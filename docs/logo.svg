@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B1D17"/>
+      <stop offset="1" stop-color="#120C0A"/>
+    </linearGradient>
+    <linearGradient id="gauge" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFC247"/>
+      <stop offset="0.55" stop-color="#FF7A1A"/>
+      <stop offset="1" stop-color="#E5383B"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#FFB02E"/>
+      <stop offset="0.6" stop-color="#FF6B1A"/>
+      <stop offset="1" stop-color="#E5383B"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#FFF4D6"/>
+      <stop offset="1" stop-color="#FFC247"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <!-- gauge track and 70% fill -->
+  <path d="M278.7 773.3 A330 330 0 1 1 745.3 773.3" fill="none" stroke="#3B2A22" stroke-width="58" stroke-linecap="round"/>
+  <path d="M278.7 773.3 A330 330 0 1 1 779 346" fill="none" stroke="url(#gauge)" stroke-width="58" stroke-linecap="round"/>
+  <!-- flame -->
+  <path fill="url(#flame)" d="M512 300 C566 392 662 440 652 572 C644 672 582 736 512 736 C442 736 380 672 372 582 C364 490 426 456 452 386 C472 438 492 458 514 468 C500 410 498 352 512 300 Z"/>
+  <path fill="url(#core)" d="M512 528 C542 568 592 600 582 652 C574 700 546 726 512 726 C478 726 450 700 444 660 C438 618 480 596 512 528 Z"/>
+</svg>

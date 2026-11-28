@@ -1,0 +1,146 @@
+# Meeting / video-call deck — Zoom mute, camera, share, calendar.
+# Map hotkeys to your Zoom / Meet shortcuts in System Settings if needed.
+# Run: burnrate apply -c configs/meetings.toml
+#      burnrate run -c configs/meetings.toml --sync-on-start --allow-shell
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 80
+clear_unconfigured = true
+
+[buttons]
+button-1 = "zoom"
+button-2 = "mute"
+button-3 = "camera"
+button-4 = "share"
+button-5 = "leave"
+button-6 = "calendar"
+button-7 = "mail"
+button-8 = "slack"
+button-9 = "notes"
+button-10 = "chat"
+button-11 = "raise_hand"
+button-12 = "participants"
+button-13 = "record"
+button-14 = "browser"
+button-15 = "focus"
+
+[zoom]
+label = "Zoom"
+frames = ["configs/icons/zoom.png"]
+type = "open"
+path = "/Applications/zoom.us.app"
+
+[mute]
+label = "Mute"
+frames = ["configs/icons/mute.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "a"]
+
+[camera]
+label = "Cam"
+frames = ["configs/icons/camera.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "v"]
+
+[share]
+label = "Share"
+frames = ["configs/icons/share.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "s"]
+
+[leave]
+label = "Leave"
+text = "BYE"
+bg = "#d63031"
+fg = "#ffffff"
+type = "hotkey"
+keys = ["cmd", "w"]
+
+[calendar]
+label = "Cal"
+frames = ["configs/icons/calendar.png"]
+type = "open"
+path = "/System/Applications/Calendar.app"
+
+[mail]
+label = "Mail"
+frames = ["configs/icons/mail.png"]
+type = "open"
+path = "/System/Applications/Mail.app"
+
+[slack]
+label = "Slack"
+frames = ["configs/icons/slack.png"]
+type = "open"
+path = "/Applications/Slack.app"
+
+[notes]
+label = "Notes"
+frames = ["configs/icons/notes.png"]
+type = "open"
+path = "/System/Applications/Notes.app"
+
+[chat]
+label = "Chat"
+frames = ["configs/icons/chat.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "h"]
+
+[raise_hand]
+label = "Hand"
+text = "HAND"
+bg = "#fdcb6e"
+fg = "#2d3436"
+type = "hotkey"
+keys = ["option", "y"]
+
+[participants]
+label = "People"
+text = "PPL"
+bg = "#0984e3"
+fg = "#ffffff"
+type = "hotkey"
+keys = ["cmd", "u"]
+
+[record]
+label = "Rec"
+frames = ["configs/icons/record.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "r"]
+
+[browser]
+label = "Meet"
+frames = ["configs/icons/chrome.png"]
+type = "url"
+url = "https://meet.google.com"
+
+[focus]
+label = "Focus"
+frames = ["configs/icons/focus.png"]
+type = "shell"
+command = "osascript -e 'display notification \"Silence notifications for the call\" with title \"Meeting\"'"
+
+[[strip]]
+id = 1
+label = "Mic"
+text = "ON"
+bg = "#00b894"
+fg = "#ffffff"
+
+[[strip]]
+id = 2
+label = "Cam"
+text = "ON"
+bg = "#0984e3"
+fg = "#ffffff"
+
+[[strip]]
+id = 3
+label = "Share"
+text = "OFF"
+bg = "#2d3436"
+fg = "#b2bec3"

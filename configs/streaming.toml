@@ -1,0 +1,144 @@
+# Streaming / content-creator deck (OBS + chat + dashboard).
+# Layout: 5×3 keys, button-1 = top-left.
+# Run: burnrate apply -c configs/streaming.toml
+#      burnrate run -c configs/streaming.toml --sync-on-start --allow-shell
+
+[device]
+vid = 0x1500
+pid = 0x3005
+
+[global]
+brightness = 90
+clear_unconfigured = true
+
+[buttons]
+button-1 = "mute_mic"
+button-2 = "obs"
+button-3 = "scene_start"
+button-4 = "scene_brb"
+button-5 = "scene_end"
+button-6 = "record"
+button-7 = "stream_toggle"
+button-8 = "chat"
+button-9 = "twitch"
+button-10 = "youtube"
+button-11 = "notify"
+button-12 = "dashboard"
+button-13 = "browser"
+button-14 = "clipboard_paste"
+button-15 = "settings"
+
+[mute_mic]
+label = "Mute"
+frames = ["configs/icons/mute.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "m"]
+
+[obs]
+label = "OBS"
+frames = ["configs/icons/obs.png"]
+type = "open"
+path = "/Applications/OBS.app"
+
+[scene_start]
+label = "Start"
+frames = ["configs/icons/scene.png"]
+type = "hotkey"
+keys = ["cmd", "1"]
+
+[scene_brb]
+label = "BRB"
+text = "BRB"
+bg = "#e17055"
+fg = "#ffffff"
+type = "hotkey"
+keys = ["cmd", "2"]
+
+[scene_end]
+label = "End"
+text = "END"
+bg = "#2d3436"
+fg = "#dfe6e9"
+type = "hotkey"
+keys = ["cmd", "3"]
+
+[record]
+label = "Rec"
+frames = ["configs/icons/record.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "r"]
+
+[stream_toggle]
+label = "Live"
+frames = ["configs/icons/stream.png"]
+type = "hotkey"
+keys = ["cmd", "shift", "s"]
+
+[chat]
+label = "Chat"
+frames = ["configs/icons/chat.png"]
+type = "url"
+url = "https://dashboard.twitch.tv/u/YOUR_CHANNEL/stream-manager"
+
+[twitch]
+label = "Twitch"
+frames = ["configs/icons/twitch.png"]
+type = "url"
+url = "https://twitch.tv/directory"
+
+[youtube]
+label = "YouTube"
+frames = ["configs/icons/youtube.png"]
+type = "url"
+url = "https://studio.youtube.com"
+
+[notify]
+label = "Notify"
+frames = ["configs/icons/notify.png"]
+type = "shell"
+command = "osascript -e 'display notification \"Stream checklist ready\" with title \"S15\"'"
+
+[dashboard]
+label = "Dash"
+frames = ["configs/icons/dashboard.png"]
+type = "url"
+url = "https://twitch.tv/dashboard"
+
+[browser]
+label = "Browser"
+frames = ["configs/icons/browser.png"]
+type = "open"
+path = "/Applications/Safari.app"
+
+[clipboard_paste]
+label = "Paste"
+frames = ["configs/icons/clipboard.png"]
+type = "hotkey"
+keys = ["cmd", "v"]
+
+[settings]
+label = "Prefs"
+frames = ["configs/icons/settings.png"]
+type = "hotkey"
+keys = ["cmd", ","]
+
+[[strip]]
+id = 1
+label = "Live"
+text = "LIVE"
+bg = "#e74c3c"
+fg = "#ffffff"
+
+[[strip]]
+id = 2
+label = "Viewers"
+text = "OK"
+bg = "#16213e"
+fg = "#00cec9"
+
+[[strip]]
+id = 3
+label = "Bitrate"
+text = "6k"
+bg = "#1a1a2e"
+fg = "#eaeaea"

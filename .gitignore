@@ -1,0 +1,6 @@
+/burnrate
+/deck.toml
+*.exe
+dist/
+.DS_Store
+icons/
