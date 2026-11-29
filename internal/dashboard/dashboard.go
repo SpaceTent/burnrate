@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -45,6 +46,8 @@ var providerColors = map[string][3]string{
 	"openai": {"#172722", "#E9FFF4", "#73D3A5"},
 }
 
+const windowTitle = "BurnRate · Live AI Board"
+
 const boardColumns = activity.MaxTasks
 const boardBottomPaddingRows = 4
 
@@ -76,8 +79,23 @@ type tileSpec struct {
 	sparks                                            []image.SparklineBand
 }
 
-// refreshInterval is how often the board and S15 keys are redrawn.
-const refreshInterval = 10 * time.Second
+// refreshOptions are the choices offered for how often the board and S15
+// keys are redrawn. The selection is saved in the app preferences.
+var refreshOptions = []struct {
+	label    string
+	interval time.Duration
+}{
+	{"5 seconds", 5 * time.Second},
+	{"10 seconds", 10 * time.Second},
+	{"30 seconds", 30 * time.Second},
+	{"1 minute", time.Minute},
+	{"5 minutes", 5 * time.Minute},
+}
+
+const (
+	defaultRefreshInterval = 10 * time.Second
+	refreshPrefKey         = "refreshIntervalSeconds"
+)
 
 // liveData is one refresh's worth of provider readings.
 type liveData struct {
@@ -140,7 +158,7 @@ func Run() error {
 	a := app.NewWithID("io.github.ack3rs.burnrate")
 	robotIcon := fyne.NewStaticResource("robot.svg", appIcon)
 	a.SetIcon(robotIcon)
-	w := a.NewWindow("BurnRate · Live AI Board")
+	w := a.NewWindow(windowTitle)
 	w.Resize(fyne.NewSize(960, 720))
 	w.SetMaster()
 	w.SetCloseIntercept(w.Hide)
@@ -173,13 +191,7 @@ func Run() error {
 		}
 	}()
 
-	title := widget.NewLabelWithStyle("GROK · CLAUDE · OPENAI", fyne.TextAlignCenter, fyne.TextStyle{Bold: true})
-	caption := widget.NewLabel("Live S15 preview · click any tile to choose its display")
-	caption.Alignment = fyne.TextAlignCenter
-	deviceLabel := widget.NewLabel("S15: connected")
-	if devErr != nil {
-		deviceLabel.SetText("S15: " + devErr.Error())
-	}
+	deviceStatus, deviceDetail := deviceStatusText(devErr)
 	config, configErr := loadBoardConfig()
 	var configMu sync.RWMutex
 	if configErr != nil {
@@ -229,11 +241,38 @@ func Run() error {
 			slog.Warn("install provider lifecycle hooks", "err", err)
 		}
 	}()
-	quotaLabel := widget.NewLabel("Provider usage: reading local sign-ins…")
-	privacy := widget.NewLabel("Usage is read directly from the local Grok CLI, Claude Code keychain, and Codex CLI sign-ins. Credentials stay on this Mac. Activity stays on this Mac too: hooks save provider, session ID, workspace and state; prompt text and tool input/output are discarded. Codex hooks must be trusted using /hooks.")
-	privacy.Wrapping = fyne.TextWrapWord
-	privacy.Importance = widget.LowImportance
-	content := container.NewBorder(container.NewVBox(title, caption, deviceLabel, quotaLabel, widget.NewSeparator()), container.NewVBox(widget.NewSeparator(), privacy), nil, nil, gridScroll)
+	interval := time.Duration(a.Preferences().IntWithFallback(refreshPrefKey, int(defaultRefreshInterval/time.Second))) * time.Second
+	intervalChanged := make(chan time.Duration, 1)
+	refreshLabels := make([]string, len(refreshOptions))
+	selectedLabel := ""
+	for i, o := range refreshOptions {
+		refreshLabels[i] = o.label
+		if o.interval == interval {
+			selectedLabel = o.label
+		}
+	}
+	if selectedLabel == "" {
+		interval = defaultRefreshInterval
+		selectedLabel = "10 seconds"
+	}
+	refreshSelect := widget.NewSelect(refreshLabels, nil)
+	refreshSelect.SetSelected(selectedLabel)
+	refreshSelect.OnChanged = func(label string) {
+		for _, o := range refreshOptions {
+			if o.label == label {
+				a.Preferences().SetInt(refreshPrefKey, int(o.interval/time.Second))
+				select {
+				case <-intervalChanged:
+				default:
+				}
+				intervalChanged <- o.interval
+				return
+			}
+		}
+	}
+	refreshRow := container.NewHBox(widget.NewLabel("Refresh every"), refreshSelect)
+	status := container.NewBorder(nil, nil, nil, refreshRow)
+	content := container.NewBorder(container.NewVBox(status, widget.NewSeparator()), nil, nil, nil, gridScroll)
 	w.SetContent(content)
 	boardCache := make(map[int]string)
 
@@ -244,7 +283,6 @@ func Run() error {
 		configMu.RUnlock()
 		fyne.Do(func() {
 			updatePreview(tiles, data, current)
-			quotaLabel.SetText(quotaStatus(data.usage))
 		})
 		refreshBoard(proto, data, current, &writeMu, boardCache)
 	}
@@ -253,15 +291,38 @@ func Run() error {
 	refreshAction()
 
 	go func() {
-		ticker := time.NewTicker(refreshInterval)
+		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
-		for range ticker.C {
-			update()
+		for {
+			select {
+			case <-ticker.C:
+				update()
+			case next := <-intervalChanged:
+				ticker.Reset(next)
+				update()
+			}
 		}
 	}()
 	w.Show()
+	// The native window exists once shown; put the S15 status in its title bar.
+	fyne.Do(func() { setWindowStatus(w, deviceStatus, deviceDetail) })
 	a.Run()
 	return nil
+}
+
+// deviceStatusText returns a short title-bar status for the S15 and, on
+// error, the full message for its tooltip.
+func deviceStatusText(err error) (string, string) {
+	switch {
+	case err == nil:
+		return "S15: connected", ""
+	case errors.Is(err, device.ErrNotFound):
+		return "S15: not found", err.Error()
+	case strings.Contains(err.Error(), "exclusive access"):
+		return "S15: in use by another app", err.Error()
+	default:
+		return "S15: unavailable", err.Error()
+	}
 }
 
 func openDevice() (*device.Device, error) {
@@ -548,17 +609,4 @@ func runningCount(p activity.Provider) int {
 		}
 	}
 	return count
-}
-
-func quotaStatus(usages map[string]activity.QuotaUsage) string {
-	ready := 0
-	for _, id := range []string{"grok", "claude", "openai"} {
-		if usages[id].Available {
-			ready++
-		}
-	}
-	if ready == 0 {
-		return "Usage: sign in to Grok CLI, Claude Code, and Codex to read provider limits"
-	}
-	return fmt.Sprintf("Provider usage: %d of 3 provider quotas available", ready)
 }

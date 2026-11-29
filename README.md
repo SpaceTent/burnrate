@@ -6,7 +6,7 @@ Open-source macOS driver and live AI board for the **STREONOR Stream Controller 
 
 BurnRate does two jobs:
 
-1. **Live AI board.** A menu-bar app that turns the S15 into a status panel for your AI coding agents (Grok CLI, Claude Code and Codex): rate-limit usage, running tasks and token-usage sparklines, refreshed every 10 seconds.
+1. **Live AI board.** A menu-bar app that turns the S15 into a status panel for your AI coding agents (Grok CLI, Claude Code and Codex): rate-limit usage, running tasks and token-usage sparklines, refreshed every 5 seconds to 5 minutes (10 seconds by default).
 2. **Deck driver.** A command-line tool that sets key images and runs host-side actions (hotkeys, apps, URLs, shell, AppleScript) from a TOML file, without the official STREONOR app.
 
 <p align="center"><img src="running.jpg" width="720" alt="BurnRate running on a STREONOR S15: rows for Grok, Claude and OpenAI showing provider logos, 5-hour and weekly usage percentages, running task counts and token-usage sparklines"></p>
@@ -25,7 +25,7 @@ BurnRate does two jobs:
 ## Install
 
 ```bash
-git clone https://github.com/ack3rs/burnrate.git
+git clone https://github.com/SpaceTent/burnrate.git
 cd burnrate
 make dist            # builds dist/BurnRate.app (menu-bar app, no Dock icon)
 open dist/BurnRate.app
@@ -77,7 +77,7 @@ BurnRate reuses the sign-ins your agents already keep on this Mac. You don't nee
 
 Notes:
 
-- Usage endpoints are cached for one minute, and the board redraws every 10 seconds.
+- Usage endpoints are cached for one minute, and the board redraws every 10 seconds by default; change this with the **Refresh every** dropdown in the live board window.
 - **Token counts** include input, cached input and output tokens, so they reflect the total processed by the model rather than billed tokens. Session logs are read incrementally, so each refresh parses only new lines.
 - **The usage endpoints are undocumented.** They are what the providers' own apps use, so they may change without notice. The request and response shapes were cross-checked against [QuotaBar](https://github.com/QuotaBar/QuotaBar) (MIT); see [third-party notices](THIRD_PARTY_NOTICES.md).
 - Read [SECURITY.md](SECURITY.md) for exactly what BurnRate reads, sends and stores.
