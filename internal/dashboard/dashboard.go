@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	goimage "image"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/canvas"
@@ -102,6 +104,7 @@ type liveData struct {
 	providers []activity.Provider
 	usage     map[string]activity.QuotaUsage
 	tokens    map[string]activity.TokenSeries
+	herdr     activity.HerdrStats
 }
 
 func readLiveData() liveData {
@@ -110,6 +113,7 @@ func readLiveData() liveData {
 		providers: activity.Snapshot(now),
 		usage:     activity.ReadQuotaUsage(context.Background()),
 		tokens:    activity.ReadTokenSeries(now),
+		herdr:     activity.ReadHerdrStats(context.Background()),
 	}
 }
 
@@ -125,8 +129,9 @@ func (t tileSpec) cacheKey() string {
 
 type previewTile struct {
 	widget.BaseWidget
-	image *canvas.Image
-	onTap func()
+	image   *canvas.Image
+	onTap   func()
+	minSize fyne.Size
 }
 
 func newPreviewTile(onTap func()) *previewTile {
@@ -140,7 +145,12 @@ func (t *previewTile) CreateRenderer() fyne.WidgetRenderer {
 	return widget.NewSimpleRenderer(t.image)
 }
 
-func (t *previewTile) MinSize() fyne.Size { return fyne.NewSize(120, 120) }
+func (t *previewTile) MinSize() fyne.Size {
+	if t.minSize != (fyne.Size{}) {
+		return t.minSize
+	}
+	return fyne.NewSize(120, 120)
+}
 
 func (t *previewTile) Tapped(*fyne.PointEvent) {
 	if t.onTap != nil {
@@ -231,7 +241,11 @@ func Run() error {
 		tileObjects[i] = tiles[i]
 	}
 	grid := container.NewGridWithColumns(boardColumns, tileObjects...)
-	gridScroll := container.NewVScroll(grid)
+	// The S15's right-hand strip: three stacked zones showing Herdr stats.
+	stripPreview := newPreviewTile(nil)
+	stripPreview.image.FillMode = canvas.ImageFillContain
+	stripPreview.minSize = fyne.NewSize(120, 360)
+	gridScroll := container.NewVScroll(container.NewBorder(nil, nil, nil, container.NewVBox(stripPreview), grid))
 	gridScroll.SetMinSize(fyne.NewSize(800, 510))
 
 	// Lifecycle hooks are always on: install or refresh them at every launch.
@@ -283,6 +297,9 @@ func Run() error {
 		configMu.RUnlock()
 		fyne.Do(func() {
 			updatePreview(tiles, data, current)
+			if bitmap, err := image.Encode(herdrPanel(data.herdr), image.Options{Width: image.DefaultStripSize, Height: image.DefaultStripSize * 3, Quality: 95}); err == nil {
+				stripPreview.setBitmap(bitmap)
+			}
 		})
 		refreshBoard(proto, data, current, &writeMu, boardCache)
 	}
@@ -462,6 +479,22 @@ func refreshBoard(proto *protocol.Protocol, data liveData, config boardConfig, m
 			changed = true
 		}
 	}
+	panel := herdrPanel(data.herdr)
+	if key := fmt.Sprintf("herdr|%+v", data.herdr); cache[stripCacheKey] != key {
+		if zones, err := image.SplitSidePanel(panel, image.DefaultStripOptions(image.DefaultStripSize)); err == nil {
+			ok := true
+			for i, jpeg := range zones {
+				if err := proto.SetStripImage(i+1, jpeg); err != nil {
+					slog.Warn("update S15 strip", "zone", i+1, "err", err)
+					ok = false
+				}
+			}
+			if ok {
+				cache[stripCacheKey] = key
+			}
+			changed = true
+		}
+	}
 	if changed {
 		if err := proto.Refresh(); err != nil {
 			slog.Warn("refresh S15", "err", err)
@@ -609,4 +642,36 @@ func runningCount(p activity.Provider) int {
 		}
 	}
 	return count
+}
+
+// stripCacheKey is the board-cache slot for the side strip; key tiles use 1–15.
+const stripCacheKey = 0
+
+// herdrPanel lays out Herdr's agent counts across the three strip zones:
+// totals on top, working agents in the middle and blocked agents (those
+// waiting on you) at the bottom, which turns red when any are blocked.
+func herdrPanel(h activity.HerdrStats) *goimage.RGBA {
+	const (
+		bg      = "#14181F"
+		dim     = "#9AA3B2"
+		working = "#73D3A5"
+		alertBg = "#5A1414"
+		alert   = "#FF7A6B"
+	)
+	if !h.Available {
+		return image.RenderSidePanel([3]image.PanelZone{
+			{Label: "HERDR", Value: "OFF", Detail: "NOT RUNNING", Bg: bg, Accent: dim},
+			{Label: "WORKING", Value: "-", Bg: bg, Accent: dim},
+			{Label: "BLOCKED", Value: "-", Bg: bg, Accent: dim},
+		}, image.DefaultStripSize)
+	}
+	blocked := image.PanelZone{Label: "BLOCKED", Value: fmt.Sprint(h.Blocked), Detail: fmt.Sprintf("DONE %d", h.Done), Bg: bg, Accent: dim}
+	if h.Blocked > 0 {
+		blocked.Bg, blocked.Accent = alertBg, alert
+	}
+	return image.RenderSidePanel([3]image.PanelZone{
+		{Label: "HERDR AGENTS", Value: fmt.Sprint(h.Agents), Detail: fmt.Sprintf("%dWS %dPANES", h.Workspaces, h.Panes), Bg: bg, Accent: "#62C4FF"},
+		{Label: "WORKING", Value: fmt.Sprint(h.Working), Detail: fmt.Sprintf("IDLE %d", h.Idle), Bg: bg, Accent: working},
+		blocked,
+	}, image.DefaultStripSize)
 }

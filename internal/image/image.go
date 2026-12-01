@@ -301,17 +301,7 @@ func PrepareSidePanel(path string, size int) ([3][]byte, error) {
 	}
 
 	// Resize to full strip height (3 zones stacked), then crop each zone.
-	full := resizeNearest(src, size, size*3)
-	opts := DefaultStripOptions(size)
-	for i := 0; i < 3; i++ {
-		zone := cropRGBA(full, 0, i*size, size, size)
-		jpegBytes, err := Encode(zone, opts)
-		if err != nil {
-			return out, fmt.Errorf("side zone %d: %w", i+1, err)
-		}
-		out[i] = jpegBytes
-	}
-	return out, nil
+	return SplitSidePanel(resizeNearest(src, size, size*3), DefaultStripOptions(size))
 }
 
 // Encode resizes (nearest), optionally rotates, and JPEG-encodes.
