@@ -187,6 +187,12 @@ func readHookActivity(now time.Time) (map[string][]Task, map[string]int, error) 
 			}
 			recent[e.Provider][e.SessionID] = struct{}{}
 		}
+		// Informational notifications (auth_success and similar) say nothing
+		// about whether the session is working, so they must not replace the
+		// state set by the lifecycle event before them.
+		if hookState(e) == "UNKNOWN" {
+			continue
+		}
 		key := e.Provider + "/" + e.SessionID
 		if old, ok := latest[key]; !ok || e.At.After(old.At) {
 			latest[key] = e
@@ -205,10 +211,11 @@ func readHookActivity(now time.Time) (map[string][]Task, map[string]int, error) 
 		if state == "ENDED" || now.Sub(e.At) > 24*time.Hour {
 			continue
 		}
-		// A last UserPromptSubmit or tool event is not a durable "running"
-		// signal. If Claude crashes, is closed, or misses its Stop hook, the
-		// stale event must age out instead of keeping the running count elevated.
-		if now.Sub(e.At) > ActiveWindow {
+		// Hooks bracket a turn: UserPromptSubmit opens it and Stop closes it, so
+		// silence mid-turn (a long Bash command, extended thinking) still means
+		// Claude is working. The window only exists so a crashed or killed
+		// session that never sent Stop eventually ages out of the running count.
+		if now.Sub(e.At) > HookActiveWindow {
 			switch state {
 			case "ACTIVE", "APPROVAL", "INPUT", "READY":
 				state = "RECENT"
@@ -246,7 +253,12 @@ func hookState(e HookEvent) string {
 		if strings.Contains(n, "permission") {
 			return "APPROVAL"
 		}
-		if strings.Contains(n, "idle") || strings.Contains(n, "input") {
+		// idle_prompt fires after a turn has finished and Claude is waiting
+		// for the next prompt: the session is not running.
+		if strings.Contains(n, "idle") || strings.Contains(n, "complete") {
+			return "DONE"
+		}
+		if strings.Contains(n, "elicitation") || strings.Contains(n, "input") {
 			return "INPUT"
 		}
 		return "UNKNOWN"

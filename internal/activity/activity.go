@@ -18,6 +18,10 @@ const (
 	MaxSessions  = 50
 	RecentWindow = 15 * time.Minute
 	ActiveWindow = 90 * time.Second
+	// HookActiveWindow bounds how long a hook-tracked session stays running
+	// without a Stop event. It covers long tool calls and thinking; a session
+	// that crashed without sending Stop drops out after this long.
+	HookActiveWindow = 15 * time.Minute
 )
 
 var codexSessionID = regexp.MustCompile(`([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\.jsonl$`)
