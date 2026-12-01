@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -21,7 +22,13 @@ type HerdrStats struct {
 	Blocked    int
 	Idle       int
 	Done       int
+	// Attention marks the board providers (grok, claude, openai) that have
+	// at least one blocked Herdr agent waiting on the user.
+	Attention map[string]bool
 }
+
+// herdrProviders maps Herdr's agent names onto the board's provider rows.
+var herdrProviders = map[string]string{"claude": "claude", "codex": "openai", "grok": "grok"}
 
 const herdrTimeout = 2 * time.Second
 
@@ -53,6 +60,7 @@ func parseHerdrSnapshot(data []byte) (HerdrStats, error) {
 				Panes      []json.RawMessage `json:"panes"`
 				Agents     []struct {
 					Status string `json:"agent_status"`
+					Agent  string `json:"agent"`
 				} `json:"agents"`
 			} `json:"snapshot"`
 		} `json:"result"`
@@ -71,6 +79,12 @@ func parseHerdrSnapshot(data []byte) (HerdrStats, error) {
 			stats.Working++
 		case "blocked":
 			stats.Blocked++
+			if provider, ok := herdrProviders[strings.ToLower(a.Agent)]; ok {
+				if stats.Attention == nil {
+					stats.Attention = make(map[string]bool)
+				}
+				stats.Attention[provider] = true
+			}
 		case "idle":
 			stats.Idle++
 		case "done":

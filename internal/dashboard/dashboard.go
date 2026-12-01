@@ -14,6 +14,7 @@ import (
 	"time"
 
 	goimage "image"
+	"image/color"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
@@ -79,6 +80,7 @@ type boardConfig struct {
 type tileSpec struct {
 	header, title, state, colorProvider, logoProvider string
 	sparks                                            []image.SparklineBand
+	alert                                             int // attention pulse level, 0 = none
 }
 
 // refreshOptions are the choices offered for how often the board and S15
@@ -120,7 +122,7 @@ func readLiveData() liveData {
 // cacheKey identifies a tile's rendered content so unchanged keys are not
 // re-uploaded to the S15.
 func (t tileSpec) cacheKey() string {
-	key := t.colorProvider + "|" + t.logoProvider + "|" + t.header + "|" + t.title + "|" + t.state
+	key := fmt.Sprintf("%s|%s|%s|%s|%s|%d", t.colorProvider, t.logoProvider, t.header, t.title, t.state, t.alert)
 	for _, band := range t.sparks {
 		key += fmt.Sprintf("|%v", band.Values)
 	}
@@ -290,19 +292,50 @@ func Run() error {
 	w.SetContent(content)
 	boardCache := make(map[int]string)
 
-	update := func() {
-		data := readLiveData()
+	var latestMu sync.Mutex
+	var latest liveData
+	pulsePhase := 0
+	render := func(data liveData, phase int) {
 		configMu.RLock()
 		current := config
 		configMu.RUnlock()
 		fyne.Do(func() {
-			updatePreview(tiles, data, current)
+			updatePreview(tiles, data, current, phase)
 			if bitmap, err := image.Encode(herdrPanel(data.herdr), image.Options{Width: image.DefaultStripSize, Height: image.DefaultStripSize * 3, Quality: 95}); err == nil {
 				stripPreview.setBitmap(bitmap)
 			}
 		})
-		refreshBoard(proto, data, current, &writeMu, boardCache)
+		refreshBoard(proto, data, current, phase, &writeMu, boardCache)
 	}
+	update := func() {
+		data := readLiveData()
+		latestMu.Lock()
+		latest = data
+		phase := pulsePhase
+		latestMu.Unlock()
+		render(data, phase)
+	}
+	// While a Herdr agent is blocked, pulse the affected provider's logo tile
+	// with a red frame. The board cache limits uploads to the logo tiles.
+	go func() {
+		ticker := time.NewTicker(pulseStep)
+		defer ticker.Stop()
+		pulsing := false
+		for range ticker.C {
+			latestMu.Lock()
+			data := latest
+			attention := len(data.herdr.Attention) > 0
+			if attention {
+				pulsePhase++
+			}
+			phase := pulsePhase
+			latestMu.Unlock()
+			if attention || pulsing {
+				render(data, phase)
+			}
+			pulsing = attention
+		}
+	}()
 	refreshAction = func() { go update() }
 	refresh.Action = refreshAction
 	refreshAction()
@@ -396,10 +429,10 @@ func defaultBoardConfig() boardConfig {
 	return c
 }
 
-func updatePreview(tiles []*previewTile, data liveData, config boardConfig) {
+func updatePreview(tiles []*previewTile, data liveData, config boardConfig, phase int) {
 	for row, p := range data.providers {
 		for col := 0; col < boardColumns; col++ {
-			spec := makeTile(p, data, config.Tiles[row][col])
+			spec := makeTile(p, data, config.Tiles[row][col], phase)
 			bitmap, err := tileBitmap(spec, false)
 			if err == nil {
 				tiles[row*boardColumns+col].setBitmap(bitmap)
@@ -408,7 +441,17 @@ func updatePreview(tiles []*previewTile, data liveData, config boardConfig) {
 	}
 }
 
-func makeTile(p activity.Provider, data liveData, choice tileChoice) tileSpec {
+// makeTile builds a tile's content; logo tiles carry the attention pulse for
+// their provider when one of its Herdr agents is blocked.
+func makeTile(p activity.Provider, data liveData, choice tileChoice, phase int) tileSpec {
+	spec := makeTileContent(p, data, choice)
+	if spec.logoProvider != "" && data.herdr.Attention[spec.logoProvider] {
+		spec.alert = pulseLevel(phase)
+	}
+	return spec
+}
+
+func makeTileContent(p activity.Provider, data liveData, choice tileChoice) tileSpec {
 	usage := data.usage[p.ID]
 	switch choice {
 	case logoGrok:
@@ -450,7 +493,7 @@ func makeTile(p activity.Provider, data liveData, choice tileChoice) tileSpec {
 	}
 }
 
-func refreshBoard(proto *protocol.Protocol, data liveData, config boardConfig, mu *sync.Mutex, cache map[int]string) {
+func refreshBoard(proto *protocol.Protocol, data liveData, config boardConfig, phase int, mu *sync.Mutex, cache map[int]string) {
 	if proto == nil {
 		return
 	}
@@ -462,7 +505,7 @@ func refreshBoard(proto *protocol.Protocol, data liveData, config boardConfig, m
 			// SetKeyImage applies the S15 physical-to-firmware map. Keep this
 			// logical id in the same top-to-bottom, left-to-right order as preview.
 			keyID := row*boardColumns + col + 1
-			tile := makeTile(p, data, config.Tiles[row][col])
+			tile := makeTile(p, data, config.Tiles[row][col], phase)
 			cacheKey := tile.cacheKey()
 			if cache[keyID] == cacheKey {
 				continue
@@ -509,6 +552,9 @@ func tileBitmap(tile tileSpec, rotateForPanel bool) ([]byte, error) {
 		opts.Rotate180 = false
 		opts.Rotate90CCW = rotateForPanel
 		opts.BottomBlackRows = boardBottomPaddingRows
+		if tile.alert > 0 {
+			opts.BorderWidth, opts.BorderColor = 6, pulseColor(tile.alert)
+		}
 		labelColors := map[string]string{"grok": "#FFFFFF", "claude": "#FFF0E5", "openai": "#FFFFFF"}
 		// A PNG mark (white on black) takes precedence over the SVG.
 		if logo, err := providerLogos.ReadFile("assets/providers/" + tile.logoProvider + ".png"); err == nil {
@@ -674,4 +720,26 @@ func herdrPanel(h activity.HerdrStats) *goimage.RGBA {
 		{Label: "WORKING", Value: fmt.Sprint(h.Working), Detail: fmt.Sprintf("IDLE %d", h.Idle), Bg: bg, Accent: working},
 		blocked,
 	}, image.DefaultStripSize)
+}
+
+const (
+	pulseStep   = 200 * time.Millisecond
+	pulseLevels = 5 // brightness steps from dim to full red
+)
+
+// pulseLevel turns a running phase into a 1..pulseLevels triangle wave, so
+// the frame brightens then dims over one cycle.
+func pulseLevel(phase int) int {
+	cycle := 2 * (pulseLevels - 1)
+	step := phase % cycle
+	if step >= pulseLevels {
+		step = cycle - step
+	}
+	return step + 1
+}
+
+func pulseColor(level int) color.RGBA {
+	t := float64(level-1) / float64(pulseLevels-1)
+	lerp := func(a, b uint8) uint8 { return uint8(float64(a) + t*(float64(b)-float64(a))) }
+	return color.RGBA{R: lerp(0x50, 0xFF), G: lerp(0x0C, 0x2A), B: lerp(0x0C, 0x2A), A: 0xff}
 }

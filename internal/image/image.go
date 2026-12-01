@@ -31,6 +31,8 @@ type Options struct {
 	Rotate90CCW     bool // counter-rotate an individual tile for the S15 panel's clockwise transform
 	Rotate180       bool // Stream Dock panels commonly need 180°
 	BottomBlackRows int  // reserve black rows along the viewed bottom edge of a tile
+	BorderWidth     int  // optional frame drawn inside the visible area (0 = none)
+	BorderColor     color.RGBA
 }
 
 // DefaultOptions returns encoding defaults for S15 key tiles.
@@ -314,6 +316,16 @@ func Encode(src image.Image, opts Options) ([]byte, error) {
 	dst := resizeNearest(src, w, h)
 	if rows := min(max(opts.BottomBlackRows, 0), h); rows > 0 {
 		draw.Draw(dst, image.Rect(0, h-rows, w, h), &image.Uniform{C: color.RGBA{A: 0xff}}, image.Point{}, draw.Src)
+	}
+	if bw := opts.BorderWidth; bw > 0 {
+		visible := h - min(max(opts.BottomBlackRows, 0), h)
+		frame := &image.Uniform{C: opts.BorderColor}
+		for _, r := range []image.Rectangle{
+			image.Rect(0, 0, w, bw), image.Rect(0, visible-bw, w, visible),
+			image.Rect(0, 0, bw, visible), image.Rect(w-bw, 0, w, visible),
+		} {
+			draw.Draw(dst, r, frame, image.Point{}, draw.Src)
+		}
 	}
 	if opts.Rotate90CCW {
 		dst = rotate90CCW(dst)
