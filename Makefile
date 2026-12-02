@@ -5,6 +5,12 @@ ICON_SOURCE := packaging/AppIcon.png
 VERSION ?= dev
 LDFLAGS := -s -w -X github.com/ack3rs/burnrate/internal/cli.Version=$(VERSION)
 
+# Fyne, fyne.io/systray and go-locale each link -lobjc. Apple's linker warns
+# about the repeat; it is harmless, so silence it on macOS.
+ifeq ($(shell uname -s),Darwin)
+LDFLAGS += -extldflags=-Wl,-no_warn_duplicate_libraries
+endif
+
 .PHONY: build dist test lint clean
 
 build:
