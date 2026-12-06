@@ -80,7 +80,8 @@ type boardConfig struct {
 type tileSpec struct {
 	header, title, state, colorProvider, logoProvider string
 	sparks                                            []image.SparklineBand
-	alert                                             int // attention pulse level, 0 = none
+	alert                                             int  // attention pulse level, 0 = none
+	overBurn                                          bool // usage is ahead of even pace for its window
 }
 
 // refreshOptions are the choices offered for how often the board and S15
@@ -122,7 +123,7 @@ func readLiveData() liveData {
 // cacheKey identifies a tile's rendered content so unchanged keys are not
 // re-uploaded to the S15.
 func (t tileSpec) cacheKey() string {
-	key := fmt.Sprintf("%s|%s|%s|%s|%s|%d", t.colorProvider, t.logoProvider, t.header, t.title, t.state, t.alert)
+	key := fmt.Sprintf("%s|%s|%s|%s|%s|%d|%t", t.colorProvider, t.logoProvider, t.header, t.title, t.state, t.alert, t.overBurn)
 	for _, band := range t.sparks {
 		key += fmt.Sprintf("|%v", band.Values)
 	}
@@ -465,7 +466,7 @@ func makeTileContent(p activity.Provider, data liveData, choice tileChoice) tile
 		if !usage.Available {
 			return tileSpec{header: label, title: "NO DATA", state: "% USAGE", colorProvider: p.ID}
 		}
-		return tileSpec{header: label, title: fmt.Sprintf("%.1f%%", usage.UsedPercent), state: "% USAGE", colorProvider: p.ID}
+		return tileSpec{header: label, title: fmt.Sprintf("%.1f%%", usage.UsedPercent), state: "% USAGE", colorProvider: p.ID, overBurn: usage.OverBurnRate(usage.Window, usage.UsedPercent, time.Now())}
 	case blank:
 		return tileSpec{state: "BLANK"}
 	case tokenSparks:
@@ -485,7 +486,7 @@ func makeTileContent(p activity.Provider, data liveData, choice tileChoice) tile
 		if !ok {
 			return tileSpec{header: label, title: "NO DATA", state: "% USAGE", colorProvider: p.ID}
 		}
-		return tileSpec{header: label, title: fmt.Sprintf("%.1f%%", percent), state: "% USAGE", colorProvider: p.ID}
+		return tileSpec{header: label, title: fmt.Sprintf("%.1f%%", percent), state: "% USAGE", colorProvider: p.ID, overBurn: usage.OverBurnRate(window, percent, time.Now())}
 	case last24h:
 		return tileSpec{header: "TASKS · 24H", title: fmt.Sprintf("%d", p.TasksLast24h), state: "LAST 24 HOURS", colorProvider: p.ID}
 	default:
@@ -586,6 +587,9 @@ func tileBitmap(tile tileSpec, rotateForPanel bool) ([]byte, error) {
 		return image.RenderSparklineTile(tile.sparks, palette[0], palette[2], opts)
 	}
 	if tile.state == "% USAGE" || tile.state == "RUNNING NOW" {
+		if tile.overBurn {
+			opts.BorderWidth, opts.BorderColor = overBurnBorder, overBurnColor
+		}
 		return image.RenderUsageTile(tile.header, tile.title, palette[0], opts)
 	}
 	return image.RenderActivityTile(tile.header, tile.title, tile.state, palette[0], accent, opts)
@@ -743,3 +747,9 @@ func pulseColor(level int) color.RGBA {
 	lerp := func(a, b uint8) uint8 { return uint8(float64(a) + t*(float64(b)-float64(a))) }
 	return color.RGBA{R: lerp(0x50, 0xFF), G: lerp(0x0C, 0x2A), B: lerp(0x0C, 0x2A), A: 0xff}
 }
+
+// A usage tile gets a red frame when that window is being used faster than
+// an even pace would allow before it resets.
+const overBurnBorder = 3
+
+var overBurnColor = color.RGBA{R: 0xE5, G: 0x2E, B: 0x2E, A: 0xff}

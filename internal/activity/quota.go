@@ -30,6 +30,44 @@ type QuotaUsage struct {
 	// Windows holds each rate-limit window's used percentage, keyed by
 	// Window5H or WindowWeek, when the provider reports them separately.
 	Windows map[string]float64
+	// Resets holds when each window's usage resets, keyed like Windows and
+	// also by Window for the most used window.
+	Resets map[string]time.Time
+	// Lengths holds each window's full duration when the provider reports
+	// it; Window5H and WindowWeek otherwise default to 5 hours and 7 days.
+	Lengths map[string]time.Duration
+}
+
+// ExpectedPercent is the even-pace usage for a window at now: the share of
+// the window that has elapsed. Being above it means burning faster than the
+// window allows (e.g. 50% is on pace halfway through a 7-day window).
+func (u QuotaUsage) ExpectedPercent(window string, now time.Time) (float64, bool) {
+	if !u.Available {
+		return 0, false
+	}
+	reset, ok := u.Resets[window]
+	if !ok || reset.IsZero() {
+		return 0, false
+	}
+	length := u.Lengths[window]
+	if length <= 0 {
+		switch window {
+		case Window5H:
+			length = 5 * time.Hour
+		case WindowWeek:
+			length = 7 * 24 * time.Hour
+		default:
+			return 0, false
+		}
+	}
+	remaining := min(max(reset.Sub(now), 0), length)
+	return float64(length-remaining) / float64(length) * 100, true
+}
+
+// OverBurnRate reports whether usage in a window is ahead of even pace.
+func (u QuotaUsage) OverBurnRate(window string, used float64, now time.Time) bool {
+	expected, ok := u.ExpectedPercent(window, now)
+	return ok && used > expected
 }
 
 // Quota window keys used in QuotaUsage.Windows.
@@ -139,14 +177,24 @@ func readGrokQuota(ctx context.Context) (string, QuotaUsage) {
 		usage.Err = err.Error()
 		return "grok", usage
 	}
-	percent, window, ok := parseGrokUsage(body)
+	percent, window, start, resetAt, ok := parseGrokUsage(body)
 	if !ok {
 		usage.Err = "Grok did not return a usage percentage"
 		return "grok", usage
 	}
-	usage = QuotaUsage{UsedPercent: clampPercent(percent), Window: window, Available: true}
+	usage = QuotaUsage{UsedPercent: clampPercent(percent), Window: window, Available: true, Resets: map[string]time.Time{}, Lengths: map[string]time.Duration{}}
+	keys := []string{window}
 	if strings.Contains(window, "WEEK") {
 		usage.Windows = map[string]float64{WindowWeek: usage.UsedPercent}
+		keys = append(keys, WindowWeek)
+	}
+	for _, key := range keys {
+		if !resetAt.IsZero() {
+			usage.Resets[key] = resetAt
+			if !start.IsZero() && resetAt.After(start) {
+				usage.Lengths[key] = resetAt.Sub(start)
+			}
+		}
 	}
 	return "grok", usage
 }
@@ -198,7 +246,9 @@ func grokAccessToken() (string, error) {
 	return "", fmt.Errorf("Grok CLI sign-in not found")
 }
 
-func parseGrokUsage(data []byte) (float64, string, bool) {
+// parseGrokUsage returns the used percentage, the period name and the
+// current period's start and end (zero when not reported).
+func parseGrokUsage(data []byte) (float64, string, time.Time, time.Time, bool) {
 	var body struct {
 		Config struct {
 			CreditUsagePercent *float64 `json:"creditUsagePercent"`
@@ -209,7 +259,9 @@ func parseGrokUsage(data []byte) (float64, string, bool) {
 				Val *float64 `json:"val"`
 			} `json:"used"`
 			CurrentPeriod struct {
-				Type string `json:"type"`
+				Type  string `json:"type"`
+				Start string `json:"start"`
+				End   string `json:"end"`
 			} `json:"currentPeriod"`
 			ProductUsage []struct {
 				Product      string  `json:"product"`
@@ -218,17 +270,19 @@ func parseGrokUsage(data []byte) (float64, string, bool) {
 		} `json:"config"`
 	}
 	if json.Unmarshal(data, &body) != nil {
-		return 0, "", false
+		return 0, "", time.Time{}, time.Time{}, false
 	}
 	window := strings.TrimPrefix(strings.ToUpper(body.Config.CurrentPeriod.Type), "USAGE_PERIOD_TYPE_")
 	if window == "" {
 		window = "USAGE"
 	}
+	start := parseResetTime(body.Config.CurrentPeriod.Start)
+	resetAt := parseResetTime(body.Config.CurrentPeriod.End)
 	if body.Config.CreditUsagePercent != nil {
-		return *body.Config.CreditUsagePercent, window, true
+		return *body.Config.CreditUsagePercent, window, start, resetAt, true
 	}
 	if body.Config.MonthlyLimit.Val != nil && *body.Config.MonthlyLimit.Val > 0 && body.Config.Used.Val != nil {
-		return *body.Config.Used.Val / *body.Config.MonthlyLimit.Val * 100, window, true
+		return *body.Config.Used.Val / *body.Config.MonthlyLimit.Val * 100, window, start, resetAt, true
 	}
 	var max float64
 	found := false
@@ -237,7 +291,16 @@ func parseGrokUsage(data []byte) (float64, string, bool) {
 			max, found = product.UsagePercent, true
 		}
 	}
-	return max, window, found
+	return max, window, start, resetAt, found
+}
+
+// parseResetTime reads an RFC 3339 timestamp, returning zero when absent.
+func parseResetTime(s string) time.Time {
+	t, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(s))
+	if err != nil {
+		return time.Time{}
+	}
+	return t
 }
 
 func readClaudeQuota(ctx context.Context) (string, QuotaUsage) {
@@ -271,12 +334,12 @@ func readClaudeQuota(ctx context.Context) (string, QuotaUsage) {
 		usage.Err = err.Error()
 		return "claude", usage
 	}
-	percent, window, windows, ok := parseClaudeUsage(body)
+	percent, window, windows, resets, ok := parseClaudeUsage(body)
 	if !ok {
 		usage.Err = "Claude did not return a usage percentage"
 		return "claude", usage
 	}
-	return "claude", QuotaUsage{UsedPercent: clampPercent(percent), Window: window, Available: true, Windows: clampWindows(windows)}
+	return "claude", QuotaUsage{UsedPercent: clampPercent(percent), Window: window, Available: true, Windows: clampWindows(windows), Resets: resets}
 }
 
 // readClaudeWebQuota uses the Claude desktop app or browser session when a
@@ -328,12 +391,12 @@ func readClaudeWebQuota(ctx context.Context) (string, QuotaUsage) {
 			usage.Err = e.Error()
 			continue
 		}
-		percent, window, windows, ok := parseClaudeUsage(body)
+		percent, window, windows, resets, ok := parseClaudeUsage(body)
 		if !ok {
 			usage.Err = "Claude did not return a usage percentage"
 			continue
 		}
-		return "claude", QuotaUsage{UsedPercent: clampPercent(percent), Window: window, Available: true, Windows: clampWindows(windows)}
+		return "claude", QuotaUsage{UsedPercent: clampPercent(percent), Window: window, Available: true, Windows: clampWindows(windows), Resets: resets}
 	}
 	return "claude", usage
 }
@@ -439,42 +502,52 @@ func pbkdf2SHA1(password, salt []byte, iterations, keyLen int) []byte {
 
 func bytesTrimSpace(data []byte) []byte { return []byte(strings.TrimSpace(string(data))) }
 
-func parseClaudeUsage(data []byte) (float64, string, map[string]float64, bool) {
+func parseClaudeUsage(data []byte) (float64, string, map[string]float64, map[string]time.Time, bool) {
+	type claudeWindow struct {
+		Utilization *float64 `json:"utilization"`
+		ResetsAt    string   `json:"resets_at"`
+	}
 	var body struct {
-		FiveHour *struct {
-			Utilization *float64 `json:"utilization"`
-		} `json:"five_hour"`
-		SevenDay *struct {
-			Utilization *float64 `json:"utilization"`
-		} `json:"seven_day"`
-		Limits []struct {
-			Kind    string  `json:"kind"`
-			Percent float64 `json:"percent"`
+		FiveHour *claudeWindow `json:"five_hour"`
+		SevenDay *claudeWindow `json:"seven_day"`
+		Limits   []struct {
+			Kind     string  `json:"kind"`
+			Percent  float64 `json:"percent"`
+			ResetsAt string  `json:"resets_at"`
 		} `json:"limits"`
 	}
 	if json.Unmarshal(data, &body) != nil {
-		return 0, "", nil, false
+		return 0, "", nil, nil, false
 	}
 	var max float64
 	window := ""
 	found := false
 	windows := map[string]float64{}
-	if body.FiveHour != nil && body.FiveHour.Utilization != nil {
-		max, window, found = *body.FiveHour.Utilization, Window5H, true
-		windows[Window5H] = *body.FiveHour.Utilization
-	}
-	if body.SevenDay != nil && body.SevenDay.Utilization != nil {
-		windows[WindowWeek] = *body.SevenDay.Utilization
-		if !found || *body.SevenDay.Utilization > max {
-			max, window, found = *body.SevenDay.Utilization, WindowWeek, true
+	resets := map[string]time.Time{}
+	for _, w := range []struct {
+		key string
+		win *claudeWindow
+	}{{Window5H, body.FiveHour}, {WindowWeek, body.SevenDay}} {
+		if w.win == nil || w.win.Utilization == nil {
+			continue
+		}
+		windows[w.key] = *w.win.Utilization
+		if t := parseResetTime(w.win.ResetsAt); !t.IsZero() {
+			resets[w.key] = t
+		}
+		if !found || *w.win.Utilization > max {
+			max, window, found = *w.win.Utilization, w.key, true
 		}
 	}
 	for _, limit := range body.Limits {
 		if !found || limit.Percent > max {
 			max, window, found = limit.Percent, limit.Kind, true
+			if t := parseResetTime(limit.ResetsAt); !t.IsZero() {
+				resets[limit.Kind] = t
+			}
 		}
 	}
-	return max, window, windows, found
+	return max, window, windows, resets, found
 }
 
 func readCodexQuota(ctx context.Context) (string, QuotaUsage) {
@@ -508,38 +581,39 @@ func readCodexQuota(ctx context.Context) (string, QuotaUsage) {
 		usage.Err = err.Error()
 		return "openai", usage
 	}
-	percent, window, windows, ok := parseCodexUsage(body)
+	percent, window, windows, resets, lengths, ok := parseCodexUsage(body, time.Now())
 	if !ok {
 		usage.Err = "OpenAI did not return a usage percentage"
 		return "openai", usage
 	}
-	return "openai", QuotaUsage{UsedPercent: clampPercent(percent), Window: window, Available: true, Windows: clampWindows(windows)}
+	return "openai", QuotaUsage{UsedPercent: clampPercent(percent), Window: window, Available: true, Windows: clampWindows(windows), Resets: resets, Lengths: lengths}
 }
 
-func parseCodexUsage(data []byte) (float64, string, map[string]float64, bool) {
+// parseCodexUsage reads the ChatGPT usage windows; now resolves the relative
+// reset_after_seconds when an absolute reset_at is missing.
+func parseCodexUsage(data []byte, now time.Time) (float64, string, map[string]float64, map[string]time.Time, map[string]time.Duration, bool) {
+	type codexWindow struct {
+		Used       *float64 `json:"used_percent"`
+		Seconds    int      `json:"limit_window_seconds"`
+		ResetAt    float64  `json:"reset_at"`
+		ResetAfter float64  `json:"reset_after_seconds"`
+	}
 	var body struct {
 		RateLimit struct {
-			Primary *struct {
-				Used    *float64 `json:"used_percent"`
-				Seconds int      `json:"limit_window_seconds"`
-			} `json:"primary_window"`
-			Secondary *struct {
-				Used    *float64 `json:"used_percent"`
-				Seconds int      `json:"limit_window_seconds"`
-			} `json:"secondary_window"`
+			Primary   *codexWindow `json:"primary_window"`
+			Secondary *codexWindow `json:"secondary_window"`
 		} `json:"rate_limit"`
 	}
 	if json.Unmarshal(data, &body) != nil {
-		return 0, "", nil, false
+		return 0, "", nil, nil, nil, false
 	}
 	var max float64
 	window := ""
 	found := false
 	windows := map[string]float64{}
-	for _, item := range []*struct {
-		Used    *float64 `json:"used_percent"`
-		Seconds int      `json:"limit_window_seconds"`
-	}{body.RateLimit.Primary, body.RateLimit.Secondary} {
+	resets := map[string]time.Time{}
+	lengths := map[string]time.Duration{}
+	for _, item := range []*codexWindow{body.RateLimit.Primary, body.RateLimit.Secondary} {
 		if item == nil || item.Used == nil {
 			continue
 		}
@@ -552,11 +626,20 @@ func parseCodexUsage(data []byte) (float64, string, map[string]float64, bool) {
 		if kind != "USAGE" {
 			windows[kind] = *item.Used
 		}
+		if item.Seconds > 0 {
+			lengths[kind] = time.Duration(item.Seconds) * time.Second
+		}
+		switch {
+		case item.ResetAt > 0:
+			resets[kind] = time.Unix(int64(item.ResetAt), 0)
+		case item.ResetAfter > 0:
+			resets[kind] = now.Add(time.Duration(item.ResetAfter) * time.Second)
+		}
 		if !found || *item.Used > max {
 			max, window, found = *item.Used, kind, true
 		}
 	}
-	return max, window, windows, found
+	return max, window, windows, resets, lengths, found
 }
 
 func clampPercent(value float64) float64 {
