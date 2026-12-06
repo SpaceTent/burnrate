@@ -29,6 +29,7 @@ import (
 	"github.com/ack3rs/burnrate/internal/device"
 	"github.com/ack3rs/burnrate/internal/image"
 	"github.com/ack3rs/burnrate/internal/protocol"
+	"github.com/ack3rs/burnrate/internal/version"
 )
 
 //go:embed assets/robot.svg
@@ -49,7 +50,8 @@ var providerColors = map[string][3]string{
 	"openai": {"#172722", "#E9FFF4", "#73D3A5"},
 }
 
-const windowTitle = "BurnRate · Live AI Board"
+// windowTitle includes the build version so a stale app is easy to spot.
+var windowTitle = "BurnRate " + version.Version + " · Live AI Board"
 
 const boardColumns = activity.MaxTasks
 const boardBottomPaddingRows = 4
@@ -186,7 +188,9 @@ func Run() error {
 	// Mark as the quit item, otherwise Fyne appends its own "Quit" to the tray menu.
 	quit.IsQuit = true
 	if desk, ok := a.(desktop.App); ok {
-		desk.SetSystemTrayMenu(fyne.NewMenu("BurnRate", show, refresh, fyne.NewMenuItemSeparator(), quit))
+		about := fyne.NewMenuItem("BurnRate "+version.Version, nil)
+		about.Disabled = true
+		desk.SetSystemTrayMenu(fyne.NewMenu("BurnRate", about, fyne.NewMenuItemSeparator(), show, refresh, fyne.NewMenuItemSeparator(), quit))
 		desk.SetSystemTrayIcon(theme.NewThemedResource(fyne.NewStaticResource("burnrate.svg", trayIcon)))
 	}
 	// Keep this a menu-bar agent even when launched outside the packaged app.
