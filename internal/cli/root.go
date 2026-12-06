@@ -6,6 +6,7 @@ import (
 
 	"github.com/ack3rs/burnrate/internal/activity"
 	"github.com/ack3rs/burnrate/internal/dashboard"
+	"github.com/ack3rs/burnrate/internal/version"
 	"github.com/spf13/cobra"
 )
 
@@ -17,9 +18,9 @@ const (
 	ExitIO       = 3
 )
 
-// Version is the release version, set at build time with
-// -ldflags "-X github.com/ack3rs/burnrate/internal/cli.Version=v1.2.3".
-var Version = "dev"
+// Version is the release version, stamped at build time into the version
+// package so the live board's title shows it too.
+var Version = version.Version
 
 var (
 	configPath string
