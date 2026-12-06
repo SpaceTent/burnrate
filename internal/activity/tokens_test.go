@@ -55,11 +55,11 @@ func TestBucketTokens(t *testing.T) {
 }
 
 func TestParseUsageWindows(t *testing.T) {
-	_, window, windows, ok := parseClaudeUsage([]byte(`{"five_hour":{"utilization":5},"seven_day":{"utilization":12}}`))
+	_, window, windows, _, ok := parseClaudeUsage([]byte(`{"five_hour":{"utilization":5},"seven_day":{"utilization":12}}`))
 	if !ok || window != WindowWeek || windows[Window5H] != 5 || windows[WindowWeek] != 12 {
 		t.Fatalf("claude window=%q windows=%v ok=%v", window, windows, ok)
 	}
-	_, window, windows, ok = parseCodexUsage([]byte(`{"rate_limit":{"primary_window":{"used_percent":73,"limit_window_seconds":18000},"secondary_window":{"used_percent":15,"limit_window_seconds":604800}}}`))
+	_, window, windows, _, _, ok = parseCodexUsage([]byte(`{"rate_limit":{"primary_window":{"used_percent":73,"limit_window_seconds":18000},"secondary_window":{"used_percent":15,"limit_window_seconds":604800}}}`), time.Now())
 	if !ok || window != Window5H || windows[Window5H] != 73 || windows[WindowWeek] != 15 {
 		t.Fatalf("codex window=%q windows=%v ok=%v", window, windows, ok)
 	}

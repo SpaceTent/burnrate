@@ -176,9 +176,11 @@ func RenderUsageTile(label, value, bg string, opts Options) ([]byte, error) {
 		labelWidth := len([]rune(value))*6*scale - scale
 		drawLabel(img, (w-labelWidth)/2, (h-7*scale)/2, value, fg, scale, w-4)
 	}
+	// Keep the label clear of an optional frame drawn by Encode.
+	inset := max(opts.BorderWidth, 0)
 	label = strings.ToUpper(strings.TrimSpace(label))
 	labelWidth := len([]rune(label))*6 - 1
-	drawLabel(img, w-labelWidth-4, h-12, label, fg, 1, w-2)
+	drawLabel(img, w-labelWidth-4-inset, h-12-inset, label, fg, 1, w-2-inset)
 	return Encode(img, opts)
 }
 
