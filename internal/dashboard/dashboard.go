@@ -529,7 +529,7 @@ func refreshBoard(proto *protocol.Protocol, data liveData, config boardConfig, p
 	}
 	panel := herdrPanel(data.herdr)
 	if key := fmt.Sprintf("herdr|%+v", data.herdr); cache[stripCacheKey] != key {
-		if zones, err := image.SplitSidePanel(panel, image.DefaultStripOptions(image.DefaultStripSize)); err == nil {
+		if zones, err := image.SplitSidePanel(panel, stripPanelOptions()); err == nil {
 			ok := true
 			for i, jpeg := range zones {
 				if err := proto.SetStripImage(i+1, jpeg); err != nil {
@@ -757,3 +757,13 @@ func pulseColor(level int) color.RGBA {
 const overBurnBorder = 3
 
 var overBurnColor = color.RGBA{R: 0xE5, G: 0x2E, B: 0x2E, A: 0xff}
+
+// stripPanelOptions encodes the side-strip zones for the S15. The strip LCDs
+// turn their images clockwise like the keys do, so each zone is counter-
+// rotated 90° the same way the key tiles are (see tileBitmap).
+func stripPanelOptions() image.Options {
+	opts := image.DefaultStripOptions(image.DefaultStripSize)
+	opts.Rotate180 = false
+	opts.Rotate90CCW = true
+	return opts
+}
